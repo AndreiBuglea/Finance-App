@@ -1,0 +1,529 @@
+Am creat clasele
+
+-----------------------------
+Am creeat baza de date:
+namespace api.Data
+{
+    public class ApplicationDBContext : DbContext
+    {
+        public ApplicationDBContext(DbContextOptions dbContextOptions)
+        : base(dbContextOptions)
+        {
+
+        }
+
+        public DbSet<Stock> Stock { get; set; }
+        public DbSet<Comment> Comments{ get; set; }
+
+    }
+}
+
+Program.cs:
+builder.Services.AddDbContext<ApplicationDBContext>(options =>
+{
+    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"));
+});
+
+dotnet ef migrations add init
+
+
+dotnet ef database update
+-----------------------------------------------
+Am creeat Stock controller:
+StockController.cs
+
+si dupa am adaugat in program.cs:
+builder.Services.AddControllers();
+
+si chiar ininte de app.run:
+app.MapControllers();
+-------------------------------------------------------
+Am creat fisierul DTOS care returneaza anumite campuri dintr-un obiect
+dupa fisierul Mappers 
+dupa am adaugat in StockController pentru a mapa asta:
+var stocks = _context.Stock.ToList()
+            .Select(s => s.ToStockDto());
+si asta:
+            return Ok(stock.ToStockDto());
+-----------------------------------------------------------------------
+Am adaugat fisierul CreateStockRequestDto, am adaugat in StockMappers:
+ public static Stock ToStockFromCreateDTO(this CreateStockRequestDto stockDto)
+        {
+            return new Stock
+            {
+                Symbom = stockDto.Symbom,
+                CompanyName = stockDto.CompanyName,
+                Purchase = stockDto.Purchase,
+                LastDiv = stockDto.LastDiv,
+                Industry = stockDto.Industry,
+                MarketCap=stockDto.MarketCap
+
+            };
+        }
+am adaugat in StockController:
+  [HttpPost]
+        public IActionResult Create([FromBody] CreateStockRequestDto stockDto)
+        {
+            var stockModel = stockDto.ToStockFromCreateDTO();
+            _context.Stock.Add(stockModel);
+            _context.SaveChanges();
+            return CreatedAtAction(nameof(GetById), new { id = stockModel.ID }, stockModel.ToStockDto());-adauga id automat
+        }
+
+Practic utilizatorul introduce un stock dto deoarece nu isi introduce id-ul singul, aplicatia
+va crea un id automat cand e introdusa in baza de date
+--------------------------------------------------------
+Am creat fisierul UpdateStockRequestDto si am adaugat in StockController:
+[HttpPut]
+        [Route("{id}")]
+        public IActionResult Update([FromRoute] int id, [FromBody] UpdateStockRequestDto updateDto)
+        {
+            var stockModel = _context.Stock.FirstOrDefault(x => x.ID == id);
+
+            if (stockModel == null)
+            {
+                return NotFound();
+            }
+
+            stockModel.Symbom = updateDto.Symbom;
+            stockModel.CompanyName = updateDto.CompanyName;
+            stockModel.Purchase = updateDto.Purchase;
+            stockModel.LastDiv = updateDto.LastDiv;
+            stockModel.Industry = updateDto.Industry;
+            stockModel.MarketCap = updateDto.MarketCap;
+
+            _context.SaveChanges();
+            return Ok(stockModel.ToStockDto());
+
+        }
+-------------------------------------------------------------
+Am adaugat in StockController:
+ [HttpDelete]
+        [Route("{id}")]
+        public IActionResult Delete([FromRoute] int id)
+        {
+            var stockModel = _context.Stock.FirstOrDefault(x => x.ID == id);
+
+
+            if (stockModel == null) {
+                return NotFound();
+            }
+
+            _context.Stock.Remove(stockModel);
+            _context.SaveChanges();
+            return NoContent();
+        }
+------------------------------------------------
+Folosim async awayt pentru a creste viteza
+
+vezi fisierul async_await.txt
+-------------------------------------------------
+Repository patterns si dependency injection
+au rolul de a scurta codul repetitiv
+Am creat interfata IStockRepository si clasa StockRepository 
+
+Am modificat in StockController din asta:
+            var stocks = await _context.Stock.ToListAsync();---
+
+in asta:
+private readonly IStockRepository _stockRepo; adaugat
+
+        public StockController(ApplicationDBContext context, IStockRepository stockRepo)
+        {
+            _context = context;
+            _stockRepo = stockRepo;
+
+        }
+
+aici e modoficarea:            var stocks = await _stockRepo.GetAllAsync();
+
+
+
+Am adaugat in Program.cs: builder.Services.AddScoped<IStockRepository, StockRepository>();
+-----------------------------------------------------------
+
+Am continuat sa fac toate interfetele
+Am pus in StockRepository if urile alea cu not null si 
+la fel si in StockController ca asa trebe sa nu dea eroare
+
+-----------------------------
+Creem infrastructura comments:
+
+creem interfata ICommentRepository
+creem CommentRepository
+
+Am adaugat DI asta in Program.cs:
+builder.Services.AddScoped<ICommentRepository, CommentRepository>();
+
+creem CommentController
+creem CommentDto
+creem CommentMapper
+-----------------------------------
+video 13:
+de ce in include am folosit Comments si nu CommentDto?- din cauza ca include 
+functioneaza doar cu entitati ef core, commentdto nu e o entitate
+
+Introducem comentarii la un stock
+
+am adaugat metoda getbyid in interfata comments si am implementat-o in CommentRepository
+am modificat in CommentController endpointul getbyid
+
+
+modific stockdto  si stockmapers la tostockdto si dupa dau include in Stock repository
+
+instalez Newtonsoft si mvc.Newtonsoft(aici versiunea 8)
+am adaugat in Program.cs:
+builder.Services.AddControllers().AddNewtonsoftJson(options =>
+{
+    options.SerializerSettings.ReferenceLoopHandling = Newtonsoft.Json.ReferenceLoopHandling.Ignore;
+});
+ca sa prevenim object cicles
+
+--------------------------------------------------------
+video 14: 
+
+Cum creem comentarii care sa le legam de stocks
+
+Am creat endpointul Post in CommentController
+Am creat un dto nou: CreateCommentDto
+Am creat o noua metoda in IStockRepository care verifica daca stokul exista si am implementat-o in StockRepository - de ce am folosit anyasync si nu find?- e mai rapid any
+Am adaugat IStockRepository in CommentController - de ce am dat badrequest si nu not found
+Am creat metoda ToCommentFromCreate in CommentMapper 
+Am creat metoda CreateAsync in ICommentRepository si am implementat-o in CommentRepository
+--------------------------------------------------------------
+Tre sa vad 15
+update la comment
+
+am creat endpointul update in CommentController
+am creat UpdateCommentRequestDto
+am creat UpdateAsync in interfata si am implementat-o
+am creat mapperul ToCommentFromUpdate
+------------------------------------------------------------------
+16:
+stergem comment
+am creat delete endpointu
+am creat metoda delete in interfata si am implementat-o
+--------------------------------------------------
+
+17:
+validam datele
+la fiecare endpoint atat la stock cat si la comment am introdus :int
+[HttpDelete]
+[Route("{id: int}")]
+
+am pus if-ul ala cu model state la fiecare endpoint din fiecare controller
+if (!ModelState.IsValid)
+                return BadRequest(ModelState);
+
+la createdto si updatedto atat la stock cat si la comment am introdus anotatiile alea cu required
+-----------------------------------------------------
+18:
+
+am adaugat parametru Queryobject la getall in stockcontroller
+am creeat folderul herpers si clasa QueryObject in el
+am adaugat parametru la metoda GetAllAsync din stockcontroller, am modificat interfata si implementarea ei:
+public async Task<List<Stock>> GetAllAsync(QueryObject query)
+        {
+            var stocks = _context.Stock.Include(x => x.Comments).AsQueryable();
+
+            if (!string.IsNullOrWhiteSpace(query.CompanyName))
+            {
+                stocks = stocks.Where(s => s.CompanyName.Contains(query.CompanyName));
+            }
+            if (!string.IsNullOrWhiteSpace(query.Symbom))
+            {
+                stocks = stocks.Where(s => s.Symbom.Contains(query.Symbom));
+            }
+            return await stocks.ToListAsync();
+        }
+------------------------------------------------------------------------
+19:
+sortam dupa simbol
+am adaugat 2 linii la Queryobject
+am adaugat implementarea la getall in stockrepository
+
+---------------------------------------------------------------------------
+20:
+pagination
+selectam cate stockuri sa apara
+
+am adaugat la queryobject:
+public int PageNumber { get; set; } = 1;
+public int PageSize { get; set; } = 20;
+
+am adaugat la stockRepository:
+ var stockskip = (query.PageNumber - 1) * query.PageSize;
+ 
+ return await stock.Skip(stockskip).Take(query.PageSize).ToListAsync();
+
+------------------------------------------------------------------------------
+21:
+am creeat jwt la autentificare
+
+am instalat cu ultima versiune care e stabila :
+Microsoft.Extensions.Identity.Core
+Microsoft.AspNetCore.Identity.EntityFrameworkCore
+Microsoft.AspNetCore.Authentication.JwtBearer
+
+
+
+am creat user class care vine predefinita din identity:
+am creeat modelul AppUser in models 
+am adaugat in ApplicationDBContext:    public class ApplicationDBContext : IdentityDbContext<AppUser>
+
+
+
+am adaugat in Program.cs:
+builder.Services.AddIdentity<AppUser, IdentityRole>(options =>
+{
+    options.Password.RequireDigit = true;
+    options.Password.RequireLowercase = true;
+    options.Password.RequireUppercase = true;
+    options.Password.RequireNonAlphanumeric = true;
+    options.Password.RequiredLength = 13;
+})
+.AddEntityFrameworkStores<ApplicationDBContext>();
+
+
+
+adaugam in appsettings.json:
+"JWT":{
+    "Issuer": "http://localhost:5246",
+    "Audience": "http://localhost:5246",
+    "SigninKey": "swordfish"
+  }
+
+facem schemele acum tot in Program.cs:
+builder.Services.AddAuthentication(options =>
+{
+    options.DefaultAuthenticateScheme =
+    options.DefaultChallengeScheme =
+    options.DefaultForbidScheme =
+    options.DefaultScheme =
+    options.DefaultSignInScheme =
+    options.DefaultSignOutScheme = JwtBearerDefaults.AuthenticationScheme;
+}).AddJwtBearer(options =>
+{
+    options.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidateIssuer = true,
+        ValidIssuer = builder.Configuration["JWT:Issuer"],
+        ValidateAudience = true,
+        ValidAudience = builder.Configuration["JWT:Audience"],
+        ValidateIssuerSigningKey = true,
+        IssuerSigningKey = new SymmetricSecurityKey(
+            System.Text.Encoding.UTF8.GetBytes(builder.Configuration("JWT:SigninKey"))
+        )
+
+    };
+});
+
+adaugam in program.cs chiar sub app.UseHttpsRedirection();:
+
+app.UseAuthentication();
+app.UseAuthorization();
+
+in terminal dam comenzile:
+dotnet ef migrations add Identity
+dotnet ef database update
+
+---------------------------------------------------
+22:
+Am creeat register:
+
+am creat endpointul [HttpPost]
+        public async Task<IActionResult> Register([FromBody] RegisterDto registerDto) in AccountController
+
+am creeat RegisterDto
+
+am adaugat in ApplicationDBContext rolurile:
+protected override void OnModelCreating(ModelBuilder builder)
+        {
+            base.OnModelCreating(builder);
+
+            List<IdentityRole> roles = new List<IdentityRole>
+            {
+                new IdentityRole
+                {
+                    Id = "1",
+                    Name = "Admin",
+                    NormalizedName = "ADMIN"
+                },
+                new IdentityRole
+                {
+                    Id = "2",
+                    Name = "User",
+                    NormalizedName = "USER"
+                },
+            };
+            builder.Entity<IdentityRole>().HasData(roles);
+        }
+----------------------------------------------------------
+23:
+Pana acum am scris cod care sa valideze jwt, acum scriem cod sa generam jwt cu claims
+
+cauta in db doar la autentificare?    da nu mai tre sa cauta la requesturi urmatoare in db sa vada ce rol are utilizatorul
+
+am create folderul service
+
+am creat interfata ITokenService si am implementat-o in clasa TokenService din folderul Service
+
+am adaugat in Program.cs dependency injection pentru interfata ITokenService si clasa unde a fost implementata
+
+am creat NewUserDto-----
+
+in AccountController la register am introdus ItokenService am returnat NewUserDto in loc de ok
+
+create hashuieste parola da
+
+
+-----------------------------------------------------------------------------------------
+24: Login
+
+am creeat endpoint post/login la AccountController si am adaugat Signinmanager
+
+am creat LoginDto
+
+Users e proprietate predefinita din UserManager
+
+am adaugat in Program.cs:
+builder.Services.AddSwaggerGen(option =>
+{
+    option.SwaggerDoc("v1", new OpenApiInfo { Title = "Demo API", Version = "v1" });
+    option.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        In = ParameterLocation.Header,
+        Description = "Please enter a valid token",
+        Name = "Authorization",
+        Type = SecuritySchemeType.Http,
+        BearerFormat = "JWT",
+        Scheme = "Bearer"
+    });
+    option.AddSecurityRequirement(new OpenApiSecurityRequirement
+    {
+        {
+            new OpenApiSecurityScheme
+            {
+                Reference = new OpenApiReference
+                {
+                    Type=ReferenceType.SecurityScheme,
+                    Id="Bearer"
+                }
+            },
+            new string[]{}
+        }
+    });
+});
+
+am adaugat [Authorized] la endpointu; getall la Stocks
+
+--------------------------------------------------------------
+25:  aprofundare
+Many to many
+
+am creat clasa Portfolio in Models
+
+am adaugat in clasa AppUser si Stock din Models:
+        public List<Portfolio> Portfolios { get; set; } = new List<Portfolio>();
+
+am adaugat nume tabelelor in fiecare clasa in afara de user cu [Table("etc")]
+
+am adaugat in ApplicationDBContext:
+        public DbSet<Portfolio> Portfolios { get; set; }
+
+am adaugat in ApplicationDBContext in metoda OnModelCreating:
+
+builder.Entity<Portfolio>(x => x.HasKey(p => new { p.AppUserId, p.StockId }));
+
+            builder.Entity<Portfolio>()
+             .HasOne(u => u.AppUser)
+             .WithMany(u => u.Portfolios)
+             .HasForeignKey(p => p.AppUserId);
+
+
+            builder.Entity<Portfolio>()
+             .HasOne(u => u.Stock)
+             .WithMany(u => u.Portfolios)
+             .HasForeignKey(p => p.StockId);
+
+
+am sters folderul migrations
+
+---------------------------------------------------------------------------------
+26:
+
+get Portfolio
+
+am creat PortfolioController
+
+am creat folderul extensions si clasa ClaimsExtensions de ce tre sa fie static - se apeleaza mai elegant (object-method)
+
+am creeat IPortfolioRepository si am implementat-o
+
+am adus DI pentru IPortfolioRepository in Program.cs
+
+----------------------------------------------------------------------------------
+27:
+
+am creeat endpoint post in PortfolioController
+
+adaug metoda noua GetBySymbolAsync pentru IStockRepository si o implementez
+
+adaug metoda noua CreateAsync pentru IPortfolioRepository si o implementez
+
+
+-----------------------------------------------------------------------------------
+28:
+
+delete
+
+am creeat endpoint delete PortfolioController
+
+am creeat metoda moua in interfata IPortofolioRepository si am implementat-o
+
+vreau sa sterg dupa simbol
+
+----------------------------------------------------------------------------
+29:
+
+am creeat relatie one-to-one
+
+un comment apartine unui singur user
+am adaugat in in Comment.cs in Models:
+
+
+        public string AppUserId { get; set; } = string.Empty;
+        public AppUser? appUser { get; set; }
+
+iar in AppUser in models nimic ca sa fie relatie one to one
+
+----------------------------------------------------------------------------------
+30:
+
+adaugam un user fiecarui comentariu
+
+am adaugat in CommentController
+        private readonly UserManager<AppUser> _userManager;
+       
+in endpointul create am adaugat chiar dupa ce am vazut ca exista stockul
+
+var username = User.GetUsername();
+var appUser = await _userManager.FindByNameAsync(username);
+
+var commentModel = commentDto.ToCommentFromCreate(stockId); ----- asta era inainte
+commentModel.AppUserId = appUser.Id;
+
+
+in CommentRepository la getall si getbyid am adaugat include la ambele:
+.Include(a=>a.appUser)
+
+in stockRepository la getall si getbyid am adaugat:
+.ThenInclude(a => a.appUser)
+
+am adaugat in CommentDto:
+public string CreatedBy { get; set; } = string.Empty;
+
+am adaugat in CommentMapper la metoda ToCommentDto:
+CreatedBy = commentModel.appUser.UserName,
+
+

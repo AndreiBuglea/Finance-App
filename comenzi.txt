@@ -1,0 +1,30 @@
+ dotnet new webapi -o api
+
+creeaza un fisier api unde pune dependentele si unde e proiectul de backend
+
+----------------------------------------
+dotnet watch run
+
+porneste swagger
+
+-------------------------------------------
+dotnet build
+
+reconstruieste proiectul mi se pare ca un refresh
+
+-----------------------------------------------
+dotnet ef migrations add init
+
+microsoft genereaza cod sa construiasca baza de date dar nu o construieste pana nu dam
+
+dotnet ef database update
+---------------------------------
+ctor 
+creezi o clasa
+----------------------------------
+Oprește aplicația și curăță build-ul
+În terminal:
+
+
+dotnet clean
+dotnet build
