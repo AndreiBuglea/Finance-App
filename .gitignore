@@ -1,0 +1,16 @@
+package-lock.json
+observatii.txt
+documentatie.txt
+comenzi.txt
+async_await.txt
+ASP.NET_invatare.sln
+node_modules/
+
+frontend/documentatie_extinsa/
+frontend/node_modules/
+frontend/.env
+frontend/.gitignore
+frontend/documentatie_react.txt
+frontend/package-lock.json
+
+api/bin\Debug\net9.0
