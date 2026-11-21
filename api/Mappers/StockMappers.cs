@@ -33,7 +33,21 @@ namespace api.Mappers
                 Purchase = stockDto.Purchase,
                 LastDiv = stockDto.LastDiv,
                 Industry = stockDto.Industry,
-                MarketCap=stockDto.MarketCap
+                MarketCap = stockDto.MarketCap
+
+            };
+        }
+        
+        public static Stock ToStockFromFMP(this FMPStock fmpStock)
+        {
+            return new Stock
+            {
+                Symbom = fmpStock.Symbol,
+                CompanyName = fmpStock.CompanyName,
+                Purchase = (decimal)fmpStock.Price,
+                LastDiv =(decimal) fmpStock.LastDividend,
+                Industry = fmpStock.Industry,
+                MarketCap=(long)fmpStock.MarketCap
 
             };
         }

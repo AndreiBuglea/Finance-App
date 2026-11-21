@@ -55,11 +55,23 @@ namespace api.Repository
                       Purchase = x.Stock.Purchase,
                       LastDiv = x.Stock.LastDiv,
                       Industry = x.Stock.Industry,
-                      MarketCap = x.Stock.MarketCap
+                      MarketCap = x.Stock.MarketCap,
+                      Shares=x.Shares,
+                      
                   }
                   ).ToListAsync();
         }
 
-      
+        public async Task<Portfolio?> UpdateSharesAsync(AppUser appUser, string symbol, decimal newShares)
+        {
+            var portfolio = await _context.Portfolios
+            .FirstOrDefaultAsync(p=>p.AppUserId==appUser.Id && p.Stock.Symbom.ToLower()==symbol.ToLower());
+
+            if (portfolio == null) return null;
+
+            portfolio.Shares = newShares;
+            await _context.SaveChangesAsync();
+            return portfolio;
+        }
     }
 }

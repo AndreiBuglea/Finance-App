@@ -7,9 +7,12 @@ export type PortfolioGet = {
     industry: string;
     marketCap:number;
     comments: any;
+    shares: number;
 }
 //modific cum am in api Stocks?
 
 export type PortfolioPost = {
     symbol: string;
+    shares: number;
+    
 }

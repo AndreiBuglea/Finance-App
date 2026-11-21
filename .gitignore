@@ -1,16 +1,61 @@
-package-lock.json
+# ============================================================
+# Notițe personale / fișiere locale (nu sunt necesare pe GitHub)
+# ============================================================
+MODIFICARI_CLAUDE.md
 observatii.txt
 documentatie.txt
 comenzi.txt
 async_await.txt
-ASP.NET_invatare.sln
-node_modules/
-
+implementare_AI.txt
+logica_api.txt
 frontend/documentatie_extinsa/
-frontend/node_modules/
-frontend/.env
-frontend/.gitignore
 frontend/documentatie_react.txt
+frontend/documentatie_react
+
+# Fișiere generate local de alegerea ta anterioară
+ASP.NET_invatare.sln
+package-lock.json
 frontend/package-lock.json
 
-api/bin\Debug\net9.0
+# ============================================================
+# Secrete (chei API, chei JWT). Folosește appsettings.example.json ca model.
+# ============================================================
+api/appsettings.json
+api/appsettings.*.json
+!api/appsettings.example.json
+.env
+.env.*
+frontend/.env
+frontend/.env.*
+
+# ============================================================
+# .NET (backend) – rezultate de build
+# ============================================================
+api/bin/
+api/obj/
+*.user
+*.suo
+.vs/
+
+# ============================================================
+# Node / React / Vite (frontend)
+# ============================================================
+node_modules/
+frontend/node_modules/
+frontend/.pnp
+frontend/.pnp.js
+frontend/coverage/
+frontend/build/
+frontend/dist/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+frontend/.gitignore
+
+# ============================================================
+# Editor / sistem de operare
+# ============================================================
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

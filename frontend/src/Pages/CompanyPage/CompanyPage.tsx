@@ -16,11 +16,15 @@ const CompanyPage = (props: Props) => {
 
   useEffect(()=>{
     const getProfileInit = async () => {
-      const result = await getCompanyProfile(ticker!);
-      setCompany(result?.data[0]);
-    }
+  const result = await getCompanyProfile(ticker!);
+
+  console.log("FMP PROFILE RESPONSE:", result?.data);
+  console.log("FMP FIRST COMPANY:", result?.data?.[0]);
+
+  setCompany(result?.data?.[0]);
+}
     getProfileInit();
-  }, [])
+  }, [ticker])
   return (
     <>
     {company ? (

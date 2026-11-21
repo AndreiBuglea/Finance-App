@@ -2,12 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using api.Dtos.Stock;
 using api.Extensions;
 using api.Interfaces;
 using api.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Newtonsoft.Json;
 
 namespace api.Controllers
 {
@@ -18,13 +20,20 @@ namespace api.Controllers
         private readonly UserManager<AppUser> _userManager;
         private readonly IStockRepository _stockRepo;
         private readonly IPortfolioRepository _portfolioRepo;
+        private readonly IFMPService _fmpService;
+        
         public PortfolioController(UserManager<AppUser> userManager,
-        IStockRepository stockRepo, IPortfolioRepository portfolioRepo)
+        IStockRepository stockRepo, IPortfolioRepository portfolioRepo,
+        IFMPService fmpService)
         {
             _userManager = userManager;
             _stockRepo = stockRepo;
             _portfolioRepo = portfolioRepo;
+            _fmpService = fmpService;
+          
         }
+
+
 
         [HttpGet]
         [Authorize]
@@ -38,37 +47,65 @@ namespace api.Controllers
 
         [HttpPost]
         [Authorize]
-        public async Task<IActionResult> CreateUserPortfolio(string symbol)
+        public async Task<IActionResult> CreateUserPortfolio(PortfolioPostDto portfolioPostDto)
         {
-            var user = User.GetUsername();
-            var appUser = await _userManager.FindByNameAsync(user);
-            var stock = await _stockRepo.GetBySymbolAsync(symbol);
+    var user = User.GetUsername();
+    var appUser = await _userManager.FindByNameAsync(user);
+    var stock = await _stockRepo.GetBySymbolAsync(portfolioPostDto.symbol);
 
-            if (stock == null) return BadRequest("Stock not found");
-
-            var userPortfolio = await _portfolioRepo.GetUserPortfolio(appUser);
-
-            if (userPortfolio.Any(x => x.Symbom.ToLower() == symbol.ToLower())) return BadRequest("Cannot add same stock 2 times");
-
-
-            var portfolioModel = new Portfolio
-            {
-                AppUserId = appUser.Id,
-                StockId = stock.ID
-            };
-
-            await _portfolioRepo.CreateAsync(portfolioModel);
-
-            if (portfolioModel == null)
-            {
-                return StatusCode(500, "Could not create");
-            }
-            else
-            {
-                return Created();
-            }
-
+    if (stock == null)
+    {
+        stock = await _fmpService.FindStockBySymbolAsync(portfolioPostDto.symbol);
+        if (stock == null)
+        {
+            return BadRequest("Stock does not exists");
         }
+        else
+        {
+            await _stockRepo.CreateAsync(stock);
+        }
+    }
+
+    var userPortfolio = await _portfolioRepo.GetUserPortfolio(appUser);
+    var existingStock = userPortfolio.FirstOrDefault(x => x.Symbom.ToLower() == portfolioPostDto.symbol.ToLower());
+
+    // Dacă firma EXISTĂ deja în portofoliu -> ADUNĂM noile shares la cele vechi!
+    if (existingStock != null)
+    {
+        var updatedShares = existingStock.Shares + portfolioPostDto.shares;
+        await _portfolioRepo.UpdateSharesAsync(appUser, portfolioPostDto.symbol, updatedShares);
+        return Ok(new { shares = updatedShares });
+    }
+
+    // Dacă NU există -> o creăm cu numărul de shares cumpărate
+    var portfolioModel = new Portfolio
+    {
+        AppUserId = appUser.Id,
+        StockId = stock.ID,
+        Shares = portfolioPostDto.shares
+    };
+
+    await _portfolioRepo.CreateAsync(portfolioModel);
+    return Created();
+}
+
+[HttpPut]
+[Authorize]
+public async Task<IActionResult> UpdatePortfolioShares(PortfolioPostDto portfolioPostDto)
+{
+    var userName = User.GetUsername();
+    var appUser = await _userManager.FindByNameAsync(userName);
+
+    var updated = await _portfolioRepo.UpdateSharesAsync(appUser, portfolioPostDto.symbol, portfolioPostDto.shares);
+    if (updated == null) return BadRequest("Stock not in your portfolio");
+
+    return Ok(new { shares = updated.Shares });
+}
+
+
+
+
+
 
         [HttpDelete]
         [Authorize]

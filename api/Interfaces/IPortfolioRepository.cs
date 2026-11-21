@@ -14,5 +14,6 @@ namespace api.Interfaces
         Task<Portfolio> CreateAsync(Portfolio portfolio);
 
         Task<Portfolio?> DeleteAsync(AppUser appUser, string symbol);
+        Task<Portfolio?> UpdateSharesAsync(AppUser appUser, string symbol, decimal newShares);
     }
 }

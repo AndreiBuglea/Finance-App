@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations.Schema;
 using System.Linq;
 using System.Threading.Tasks;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace api.Models
 {
@@ -18,6 +19,9 @@ namespace api.Models
         public decimal LastDiv { get; set; }
         public string Industry { get; set; } = string.Empty;
         public long MarketCap { get; set; }
+        [NotMapped] 
+        public decimal Shares { get; set; }
+        
 
         public List<Comment> Comments { get; set; } = new List<Comment>();
 

@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using api.Data;
 using api.Dtos.Stock.Comment;
+using api.Helpers;
 using api.Interfaces;
 using api.Mappers;
 using api.Models;
@@ -41,9 +42,25 @@ namespace api.Repository
             return comment;
         }
 
-        public async Task<List<Comment>> GetAllAsync()
+        public async Task<List<Comment>> GetAllAsync(CommentQueryObject queryObject)
         {
-            return await _context.Comments.Include(a=>a.appUser).ToListAsync();
+            var comments = _context.Comments.Include(a => a.appUser).AsQueryable();
+
+            if (!string.IsNullOrWhiteSpace(queryObject.Symbol))
+            {
+                comments = comments.Where(s => s.Stock.Symbom == queryObject.Symbol);
+            }
+            ;
+
+            if (queryObject.IsDescending==true)
+            {
+            
+                comments =  comments.OrderByDescending(s => s.CreatedOn);
+                
+            }
+
+            return await comments.ToListAsync();
+            
         }
 
         public async Task<Comment?> GetByIdAsync(int id)
