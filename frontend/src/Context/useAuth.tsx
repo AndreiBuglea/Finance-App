@@ -2,7 +2,7 @@ import { UserProfile } from "../Models/User";
 import { useNavigate } from "react-router-dom";
 import React, { createContext, useEffect, useState } from "react";
 import { loginAPI, registerAPI } from "../Services/AuthService";
-import { toast } from "react-toastify";
+import { toast } from "sonner";
 import axios from "axios";
 
 
@@ -25,6 +25,30 @@ axios.interceptors.request.use(
   },
   (error) => Promise.reject(error)
 );
+
+// Citește data de expirare ("exp") din token-ul JWT, în milisecunde.
+// Un JWT are 3 părți separate prin punct; a doua (payload) e JSON codat base64url.
+// Întoarce null dacă token-ul nu poate fi citit.
+const getTokenExpiry = (token: string): number | null => {
+  try {
+    const payload = token.split(".")[1];
+    const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
+    const json = JSON.parse(atob(base64));
+    return typeof json.exp === "number" ? json.exp * 1000 : null;
+  } catch {
+    return null;
+  }
+};
+
+const isTokenExpired = (token: string): boolean => {
+  const expiry = getTokenExpiry(token);
+  return expiry === null || expiry <= Date.now();
+};
+
+const clearSavedSession = () => {
+  localStorage.removeItem("token");
+  localStorage.removeItem("user");
+};
 
 type UserContextType = {
   user: UserProfile | null;
@@ -50,10 +74,60 @@ export const UserProvider = ({ children }: Props) => {
     const savedToken = localStorage.getItem("token");
 
     if (savedUser && savedToken) {
-      setUser(JSON.parse(savedUser));
-      setToken(savedToken);
+      if (isTokenExpired(savedToken)) {
+        // Token expirat de la ultima vizită: pornim ca delogați.
+        clearSavedSession();
+      } else {
+        setUser(JSON.parse(savedUser));
+        setToken(savedToken);
+      }
     }
     setIsReady(true);
+  }, []);
+
+  // Delogare automată când sesiunea nu mai e validă.
+  const expireSession = () => {
+    clearSavedSession();
+    setUser(null);
+    setToken(null);
+    toast.info("Sesiunea a expirat. Loghează-te din nou.", { id: "session-expired" });
+    navigate("/login");
+  };
+
+  // 1) Cronometru: delogăm exact când expiră token-ul, chiar dacă aplicația e deschisă.
+  useEffect(() => {
+    if (!token) return;
+    const expiry = getTokenExpiry(token);
+    if (expiry === null) return;
+    // setTimeout acceptă maxim ~24,8 zile; token-ul nostru ține 7 zile.
+    const delay = Math.min(expiry - Date.now(), 2_147_483_647);
+    const timer = setTimeout(expireSession, Math.max(delay, 0));
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token]);
+
+  // 2) Plasă de siguranță: dacă backend-ul răspunde 401 (token invalid, de ex.
+  //    după schimbarea cheii JWT), delogăm. Excepție: login/register, unde 401
+  //    înseamnă doar parolă greșită.
+  useEffect(() => {
+    const id = axios.interceptors.response.use(
+      (res) => res,
+      (error) => {
+        const url: string = error?.config?.url ?? "";
+        const isAuthCall = url.includes("/account/login") || url.includes("/account/register");
+        if (
+          error?.response?.status === 401 &&
+          url.startsWith(BACKEND_URL) &&
+          !isAuthCall &&
+          localStorage.getItem("token")
+        ) {
+          expireSession();
+        }
+        return Promise.reject(error);
+      }
+    );
+    return () => axios.interceptors.response.eject(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const registerUser = async (email: string, username: string, password: string) => {
@@ -68,11 +142,11 @@ export const UserProvider = ({ children }: Props) => {
           localStorage.setItem("user", JSON.stringify(userObj));
           setToken(res?.data.token!);
           setUser(userObj!);
-          toast.success("Login success!");
+          toast.success("Te-ai autentificat cu succes!");
           navigate("/search");
         }
       })
-      .catch((e) => toast.warning("Server error occured"));
+      .catch((e) => toast.warning("A apărut o eroare de server"));
   };
 
   const loginUser = async (username: string, password: string) => {
@@ -87,11 +161,11 @@ export const UserProvider = ({ children }: Props) => {
           localStorage.setItem("user", JSON.stringify(userObj));
           setToken(res?.data.token!);
           setUser(userObj!);
-          toast.success("Login success!");
+          toast.success("Te-ai autentificat cu succes!");
           navigate("/search");
         }
       })
-      .catch((e) => toast.warning("Server error occured"));
+      .catch((e) => toast.warning("A apărut o eroare de server"));
   };
 
   const isLoggedIn = () => {
@@ -99,8 +173,7 @@ export const UserProvider = ({ children }: Props) => {
   };
 
   const logout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
+    clearSavedSession();
     setUser(null);
     setToken(null);
     navigate("/");

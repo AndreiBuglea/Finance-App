@@ -1,17 +1,12 @@
 import axios from "axios";
-import { AnalyzeStockRequest, AnalyzeStockResponse } from "../Models/AiAnalysis";
-import { handleError } from "../Helpers/ErrorHandler";
+import { PortfolioAnalysisRequest, PortfolioAnalysisResponse } from "../Models/AiAnalysis";
 
 const api = "http://localhost:5206/api/ai";
 
-export const analyzeStockAPI = async (payload: AnalyzeStockRequest) => {
-  try {
-    const data = await axios.post<AnalyzeStockResponse>(
-      `${api}/analyze-stock`,
-      payload
-    );
-    return data;
-  } catch (error) {
-    handleError(error);
-  }
+// Analiza AI a întregului portofoliu. Poate dura 10-60 secunde (modelul caută știri pe Google).
+// Erorile NU sunt transformate în toast aici: componenta le afișează în pagină.
+export const portfolioAnalysisAPI = async (payload: PortfolioAnalysisRequest) => {
+  return await axios.post<PortfolioAnalysisResponse>(`${api}/portfolio-analysis`, payload, {
+    timeout: 180_000,
+  });
 };

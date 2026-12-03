@@ -10,41 +10,41 @@ type Props = {}
 
 const config = [
   {
-    label: "Date",
+    label: "Data",
     render: (company: CompanyCashFlow) => company.date,
   },
   {
-    label: "Operating Cash Flow",
+    label: "Flux din activitatea operațională",
     render: (company: CompanyCashFlow) =>
       formatLargeMonetaryNumber(company.operatingCashFlow),
   },
   {
-    label: "Investing Cash Flow",
+    label: "Flux din investiții",
     render: (company: CompanyCashFlow) =>
       formatLargeMonetaryNumber(company.netCashProvidedByInvestingActivities),
   },
   {
-    label: "Financing Cash Flow",
+    label: "Flux din finanțare",
     render: (company: CompanyCashFlow) =>
       formatLargeMonetaryNumber(company.netCashProvidedByFinancingActivities),
   },
   {
-    label: "Cash At End of Period",
+    label: "Numerar la sfârșitul perioadei",
     render: (company: CompanyCashFlow) =>
       formatLargeMonetaryNumber(company.cashAtEndOfPeriod),
   },
   {
-    label: "CapEx",
+    label: "Investiții de capital (CapEx)",
     render: (company: CompanyCashFlow) =>
       formatLargeMonetaryNumber(company.capitalExpenditure),
   },
   {
-    label: "Issuance Of Stock",
+    label: "Emisiune de acțiuni",
     render: (company: CompanyCashFlow) =>
       formatLargeMonetaryNumber(company.commonStockIssuance),
   },
   {
-    label: "Free Cash Flow",
+    label: "Flux de numerar liber",
     render: (company: CompanyCashFlow) =>
       formatLargeMonetaryNumber(company.freeCashFlow),
   },
@@ -68,7 +68,7 @@ const CashFlowStatement = (props: Props) => {
 
   return <>
   {cashflowData ? (<>
-  <Table config={config} data={cashflowData}/>
+  <Table title="Fluxuri de numerar (anual)" config={config} data={cashflowData}/>
   </>) : (<>
   <Spinner/>
   </>)}

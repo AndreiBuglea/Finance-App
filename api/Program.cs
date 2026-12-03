@@ -56,7 +56,9 @@ builder.Services.AddIdentity<AppUser, IdentityRole>(options =>
     options.Password.RequireNonAlphanumeric = true;
     options.Password.RequiredLength = 13;
 })
-.AddEntityFrameworkStores<ApplicationDBContext>();
+.AddEntityFrameworkStores<ApplicationDBContext>()
+// mesajele de eroare Identity (parolă, utilizator existent...) în română
+.AddErrorDescriber<api.Helpers.RomanianIdentityErrorDescriber>();
 
 builder.Services.AddAuthentication(options =>
 {
@@ -86,6 +88,9 @@ builder.Services.AddScoped<IStockRepository, StockRepository>();
 builder.Services.AddScoped<ICommentRepository, CommentRepository>();
 builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IPortfolioRepository, PortfolioRepository>();
+builder.Services.AddScoped<IPurchaseRepository, PurchaseRepository>();
+// Analistul AI (Google Gemini, plan gratuit). Cheia: appsettings.json -> "Gemini:ApiKey"
+builder.Services.AddHttpClient<IAiService, GeminiService>();
 
 
 builder.Services.AddHttpClient<IFMPService, FMPService>();

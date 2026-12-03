@@ -1,31 +1,18 @@
-import React, { Children } from 'react'
+import React from 'react'
 import { Outlet } from 'react-router-dom'
 
 type Props = {
-  children:React.ReactNode
-  ticker:string
+  children: React.ReactNode
+  ticker: string
 }
 
-const CompanyDashboard = ({children,ticker}: Props) => {
+// Conținutul paginii unei companii: ce primește ca `children` + tab-ul activ (Outlet)
+const CompanyDashboard = ({ children, ticker }: Props) => {
   return (
-    <div className="relative md:ml-64 bg-blueGray-100 w-full">
-
-            <div className="relative pt-20 pb-32 bg-lightBlue-500">
-
-              <div className="px-4 md:px-6 mx-auto w-full">
-
-                <div>
-
-                  <div className="flex flex-wrap">{children}</div>
-                  <div className="flex flex-wrap">{<Outlet context={ticker} />}</div>
-
-                </div>
-
-              </div>
-
-            </div>
-
-          </div>
+    <div className="space-y-6">
+      {children}
+      <Outlet context={ticker} />
+    </div>
   )
 }
 

@@ -3,7 +3,8 @@ export const formatLargeMonetaryNumber: any = (number: number) => {
     return "-" + formatLargeMonetaryNumber(-1 * number);
   }
   if (number < 1000) {
-    return "$" + number;
+    // numerele mici (ex. Numărul Graham) se rotunjesc la 2 zecimale
+    return "$" + (Number.isInteger(number) ? number : Number(number).toFixed(2));
   } else if (number >= 1000 && number < 1_000_000) {
     return "$" + (number / 1000).toFixed(1) + "K";
   } else if (number >= 1_000_000 && number < 1_000_000_000) {

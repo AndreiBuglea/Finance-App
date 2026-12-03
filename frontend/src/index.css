@@ -1,5 +1,278 @@
-@import url("https://fonts.googleapis.com/css2?family=Poppins&family=Rubik&display=swap");
+﻿@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+/* Tema întunecată = clasa `dark` pe <html> (pusă de ThemeProvider / scriptul din index.html) */
+@custom-variant dark (&:is(.dark *));
+
+/* =====================================================================
+   PALETA APLICAȚIEI = variabilele shadcn/ui
+   ---------------------------------------------------------------------
+   Aici controlezi TOT designul: componentele shadcn (Button, Card...) și
+   componentele noastre folosesc aceleași variabile.
+   - Ca să schimbi tema: generează una pe https://tweakcn.com sau
+     https://ui.shadcn.com/themes și înlocuiește blocurile :root și .dark.
+   - --radius controlează rotunjirea colțurilor peste tot.
+   - --up / --down sunt culorile pentru creștere / scădere (nu sunt din shadcn).
+   ===================================================================== */
+:root {
+  --background: oklch(0.9911 0 0);
+  --foreground: oklch(0.1149 0 0);
+  --card: oklch(1.0000 0 0);
+  --card-foreground: oklch(0.1149 0 0);
+  --popover: oklch(1.0000 0 0);
+  --popover-foreground: oklch(0.1149 0 0);
+  --primary: oklch(0.8972 0.1786 126.6652);
+  --primary-foreground: oklch(0.1149 0 0);
+  --secondary: oklch(0.2077 0.0398 265.7549);
+  --secondary-foreground: oklch(0.9842 0.0034 247.8575);
+  --muted: oklch(0.9683 0.0069 247.8956);
+  --muted-foreground: oklch(0.5544 0.0407 257.4166);
+  --accent: oklch(0.9683 0.0069 247.8956);
+  --accent-foreground: oklch(0.2077 0.0398 265.7549);
+  --destructive: oklch(0.6368 0.2078 25.3313);
+  --destructive-foreground: oklch(0.9842 0.0034 247.8575);
+  --border: oklch(0.9288 0.0126 255.5078);
+  --input: oklch(0.9288 0.0126 255.5078);
+  --ring: oklch(0.8972 0.1786 126.6652);
+  --chart-1: oklch(0.8972 0.1786 126.6652);
+  --chart-2: oklch(0.2077 0.0398 265.7549);
+  --chart-3: oklch(0.7681 0.2044 130.8498);
+  --chart-4: oklch(0.4455 0.0374 257.2808);
+  --chart-5: oklch(0.7107 0.0351 256.7878);
+  --sidebar: oklch(1.0000 0 0);
+  --sidebar-foreground: oklch(0.1149 0 0);
+  --sidebar-primary: oklch(0.8972 0.1786 126.6652);
+  --sidebar-primary-foreground: oklch(0.1149 0 0);
+  --sidebar-accent: oklch(0.9683 0.0069 247.8956);
+  --sidebar-accent-foreground: oklch(0.1149 0 0);
+  --sidebar-border: oklch(0.9288 0.0126 255.5078);
+  --sidebar-ring: oklch(0.8972 0.1786 126.6652);
+  --font-sans: Inter, sans-serif;
+  --font-serif: Georgia, serif;
+  --font-mono: JetBrains Mono, monospace;
+  --radius: 0.375rem;
+  --shadow-x: 0px;
+  --shadow-y: 4px;
+  --shadow-blur: 10px;
+  --shadow-spread: 0px;
+  --shadow-opacity: 0.1;
+  --shadow-color: #000000;
+  --shadow-2xs: 0px 4px 10px 0px hsl(0 0% 0% / 0.05);
+  --shadow-xs: 0px 4px 10px 0px hsl(0 0% 0% / 0.05);
+  --shadow-sm: 0px 4px 10px 0px hsl(0 0% 0% / 0.10), 0px 1px 2px -1px hsl(0 0% 0% / 0.10);
+  --shadow: 0px 4px 10px 0px hsl(0 0% 0% / 0.10), 0px 1px 2px -1px hsl(0 0% 0% / 0.10);
+  --shadow-md: 0px 4px 10px 0px hsl(0 0% 0% / 0.10), 0px 2px 4px -1px hsl(0 0% 0% / 0.10);
+  --shadow-lg: 0px 4px 10px 0px hsl(0 0% 0% / 0.10), 0px 4px 6px -1px hsl(0 0% 0% / 0.10);
+  --shadow-xl: 0px 4px 10px 0px hsl(0 0% 0% / 0.10), 0px 8px 10px -1px hsl(0 0% 0% / 0.10);
+  --shadow-2xl: 0px 4px 10px 0px hsl(0 0% 0% / 0.25);
+  --tracking-normal: -0.01em;
+  --spacing: 0.25rem;
+}
+
+.dark {
+  --background: oklch(0.1457 0.0043 285.8570);
+  --foreground: oklch(0.9842 0.0034 247.8575);
+  --card: oklch(0.1845 0.0101 285.3646);
+  --card-foreground: oklch(0.9842 0.0034 247.8575);
+  --popover: oklch(0.1845 0.0101 285.3646);
+  --popover-foreground: oklch(0.9842 0.0034 247.8575);
+  --primary: oklch(0.8972 0.1786 126.6652);
+  --primary-foreground: oklch(0.1149 0 0);
+  --secondary: oklch(0.2795 0.0368 260.0310);
+  --secondary-foreground: oklch(0.9842 0.0034 247.8575);
+  --muted: oklch(0.2795 0.0368 260.0310);
+  --muted-foreground: oklch(0.7107 0.0351 256.7878);
+  --accent: oklch(0.2795 0.0368 260.0310);
+  --accent-foreground: oklch(0.9842 0.0034 247.8575);
+  --destructive: oklch(0.3958 0.1331 25.7230);
+  --destructive-foreground: oklch(0.9842 0.0034 247.8575);
+  --border: oklch(0.2795 0.0368 260.0310);
+  --input: oklch(0.2795 0.0368 260.0310);
+  --ring: oklch(0.8972 0.1786 126.6652);
+  --chart-1: oklch(0.8972 0.1786 126.6652);
+  --chart-2: oklch(0.7535 0.1390 232.6615);
+  --chart-3: oklch(0.7192 0.1690 13.4280);
+  --chart-4: oklch(0.8369 0.1644 84.4286);
+  --chart-5: oklch(0.6801 0.1583 276.9349);
+  --sidebar: oklch(0.1457 0.0043 285.8570);
+  --sidebar-foreground: oklch(0.9842 0.0034 247.8575);
+  --sidebar-primary: oklch(0.8972 0.1786 126.6652);
+  --sidebar-primary-foreground: oklch(0.1149 0 0);
+  --sidebar-accent: oklch(0.2795 0.0368 260.0310);
+  --sidebar-accent-foreground: oklch(0.9842 0.0034 247.8575);
+  --sidebar-border: oklch(0.2795 0.0368 260.0310);
+  --sidebar-ring: oklch(0.8972 0.1786 126.6652);
+  --font-sans: Inter, sans-serif;
+  --font-serif: Georgia, serif;
+  --font-mono: JetBrains Mono, monospace;
+  --radius: 0.375rem;
+  --shadow-x: 0px;
+  --shadow-y: 10px;
+  --shadow-blur: 20px;
+  --shadow-spread: 0px;
+  --shadow-opacity: 0.4;
+  --shadow-color: #000000;
+  --shadow-2xs: 0px 10px 20px 0px hsl(0 0% 0% / 0.20);
+  --shadow-xs: 0px 10px 20px 0px hsl(0 0% 0% / 0.20);
+  --shadow-sm: 0px 10px 20px 0px hsl(0 0% 0% / 0.40), 0px 1px 2px -1px hsl(0 0% 0% / 0.40);
+  --shadow: 0px 10px 20px 0px hsl(0 0% 0% / 0.40), 0px 1px 2px -1px hsl(0 0% 0% / 0.40);
+  --shadow-md: 0px 10px 20px 0px hsl(0 0% 0% / 0.40), 0px 2px 4px -1px hsl(0 0% 0% / 0.40);
+  --shadow-lg: 0px 10px 20px 0px hsl(0 0% 0% / 0.40), 0px 4px 6px -1px hsl(0 0% 0% / 0.40);
+  --shadow-xl: 0px 10px 20px 0px hsl(0 0% 0% / 0.40), 0px 8px 10px -1px hsl(0 0% 0% / 0.40);
+  --shadow-2xl: 0px 10px 20px 0px hsl(0 0% 0% / 1.00);
+}
+
+/* Culorile pentru creștere / scădere (profit, variații de preț).
+   Stau separat, ca să nu se piardă când înlocuiești tema (:root / .dark) cu una nouă. */
+:root {
+  --up: oklch(0.627 0.17 149);   /* verde */
+  --down: oklch(0.577 0.215 27); /* roșu */
+  color-scheme: light;           /* bare de scroll, câmpuri native în culorile temei */
+}
+.dark {
+  --up: oklch(0.765 0.19 147);
+  --down: oklch(0.68 0.2 25);
+  color-scheme: dark;
+}
+
+/* Variabilele de mai sus devin clase Tailwind (bg-primary, text-muted-foreground...) */
+@theme inline {
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-heading: var(--font-sans);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* numele folosite de componentele noastre, legate de paleta shadcn */
+  --color-bg: var(--background);
+  --color-surface: var(--card);
+  --color-surface2: var(--muted);
+  --color-line: var(--border);
+  --color-fg: var(--foreground);
+  --color-brand: var(--primary);
+  --color-brand-fg: var(--primary-foreground);
+  --color-up: var(--up);
+  --color-down: var(--down);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.04), 0 4px 16px -4px rgb(0 0 0 / 0.08);
+  --shadow-glow: 0 8px 30px -8px color-mix(in oklab, var(--primary) 55%, transparent);
+}
+
+/* Breakpoint-urile proiectului (ca înainte, în tailwind.config.js) și culorile vechi */
+@theme {
+  --breakpoint-sm: 480px;
+  --breakpoint-md: 768px;
+  --breakpoint-lg: 1020px;
+  --breakpoint-xl: 1440px;
+
+  --color-lightBlue: hsl(215.02, 98.39%, 51.18%);
+  --color-darkBlue: hsl(213.86, 58.82%, 46.67%);
+  --color-lightGreen: hsl(156.62, 73.33%, 58.82%);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+  body {
+    @apply bg-background text-foreground min-h-screen;
+    transition: background-color 0.25s ease, color 0.25s ease;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+/* =====================================================================
+   Clase reutilizabile ale aplicației (folosite în componentele noastre)
+   ===================================================================== */
+/* Aceleași stiluri ca shadcn/ui (Card, Input, Button), ca părțile care nu folosesc
+   încă componentele shadcn să arate identic cu ele. */
+@utility panel {
+  @apply bg-card text-card-foreground rounded-xl ring-1 ring-foreground/10 shadow-sm;
+}
+
+@utility input {
+  @apply w-full min-w-0 rounded-lg border border-input bg-transparent px-3 py-2 text-sm text-foreground
+    placeholder:text-muted-foreground outline-none transition-colors
+    focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50
+    dark:bg-input/30;
+}
+
+@utility label {
+  @apply mb-1.5 block text-sm font-medium text-foreground;
+}
+
+@utility btn {
+  @apply inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-transparent px-3 py-2
+    text-sm font-medium whitespace-nowrap transition-all outline-none select-none
+    focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50
+    active:translate-y-px disabled:pointer-events-none disabled:opacity-50;
+}
+
+@utility btn-primary {
+  @apply btn bg-primary text-primary-foreground hover:bg-primary/80;
+}
+
+@utility btn-secondary {
+  @apply btn border-border bg-background text-foreground hover:bg-muted dark:border-input dark:bg-input/30 dark:hover:bg-input/50;
+}
+
+@utility btn-danger {
+  @apply btn bg-down text-white hover:bg-down/85;
+}
+
+@utility btn-ghost {
+  @apply btn text-muted-foreground hover:bg-muted hover:text-foreground;
+}
+
+@utility form-error {
+  @apply mt-1.5 text-xs font-medium text-down;
+}
+
+@utility section-title {
+  @apply text-lg font-semibold tracking-tight text-foreground;
+}

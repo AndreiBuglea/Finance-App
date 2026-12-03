@@ -1,0 +1,39 @@
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: stocksense-db
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "14333:1433"
+    volumes:
+      - stocksense-data:/var/opt/mssql
+
+  api:
+    build: ./api
+    container_name: stocksense-api
+    depends_on:
+      - db
+    ports:
+      - "5206:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__DefaultConnection: "Server=db,1433;Database=StockSense;User Id=sa;Password=${DB_PASSWORD};TrustServerCertificate=True;Encrypt=False"
+      JWT__Issuer: "http://localhost:5246"
+      JWT__Audience: "http://localhost:5246"
+      JWT__SigninKey: ${JWT_KEY}
+      Gemini__ApiKey: ${GEMINI_KEY}
+      Gemini__Model: "gemini-2.5-flash"
+      FMPKey: ${FMP_KEY}
+
+  frontend:
+    build: ./frontend
+    container_name: stocksense-frontend
+    depends_on:
+      - api
+    ports:
+      - "3000:80"
+
+volumes:
+  stocksense-data:

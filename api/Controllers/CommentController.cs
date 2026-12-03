@@ -73,7 +73,7 @@ namespace api.Controllers
                 stock = await _fmpService.FindStockBySymbolAsync(symbol);
                 if (stock == null)
                 {
-                    return BadRequest("Stock does not exist");
+                    return BadRequest("Acțiunea nu există");
                 }
                 else
                 {
@@ -100,7 +100,7 @@ namespace api.Controllers
             var comment = await _commentRepo.UpdateAsync(id, updateDto.ToCommentFromUpdate());
             if (comment == null)
             {
-                return NotFound("Comment not found");
+                return NotFound("Comentariul nu a fost găsit");
             }
 
             return Ok(comment.ToCommentDto());
@@ -116,7 +116,7 @@ namespace api.Controllers
             var comment = await _commentRepo.DeleteAsync(id);
             if (comment == null)
             {
-                return NotFound("Comment not found");
+                return NotFound("Comentariul nu a fost găsit");
             }
 
             return Ok(comment);

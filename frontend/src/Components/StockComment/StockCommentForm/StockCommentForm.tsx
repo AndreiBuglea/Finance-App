@@ -1,56 +1,61 @@
 import React from 'react'
 import * as Yup from 'yup'
-import {yupResolver} from '@hookform/resolvers/yup'
+import { yupResolver } from '@hookform/resolvers/yup'
 import { useForm } from 'react-hook-form';
-import { title } from 'process';
-
+import { Send } from 'lucide-react';
+import { Input } from '@/Components/ui/input';
+import { Textarea } from '@/Components/ui/textarea';
+import { Label } from '@/Components/ui/label';
+import { Button } from '@/Components/ui/button';
 
 type Props = {
-    symbol: string;
-    handleComment: (e: CommentFormInputs) => void;
+  symbol: string;
+  handleComment: (e: CommentFormInputs) => void;
 }
 
 type CommentFormInputs = {
-    title: string;
-    content: string;
+  title: string;
+  content: string;
 }
 
 const validation = Yup.object().shape({
-    title: Yup.string().required("Title is required"),
-    content: Yup.string().required("Content is required")
+  title: Yup.string().required("Titlul este obligatoriu"),
+  content: Yup.string().required("Conținutul este obligatoriu")
 })
 
-const StockCommentForm = ({symbol, handleComment}: Props) => {
-    const {register, handleSubmit, formState:{errors}} = useForm<CommentFormInputs>({resolver: yupResolver(validation)})
-    
+// Formularul de comentariu (shadcn/ui: Label, Input, Textarea, Button)
+const StockCommentForm = ({ symbol, handleComment }: Props) => {
+  const { register, handleSubmit, reset, formState: { errors } } =
+    useForm<CommentFormInputs>({ resolver: yupResolver(validation) })
+
+  const onSubmit = (data: CommentFormInputs) => {
+    handleComment(data)
+    reset()
+  }
+
   return (
-     <form className="mt-4 ml-4" onSubmit={handleSubmit(handleComment)}>
-      <input
-        type="text"
-        id="title"
-        className="mb-3 bg-white border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-primary-600 focus:border-primary-600 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500"
-        placeholder="Title"
-        {...register("title")}
-      />
-      {errors.title ? <p>{errors.title.message}</p> : ""}
-      <div className="py-2 px-4 mb-4 bg-white rounded-lg rounded-t-lg border border-gray-200 dark:bg-gray-800 dark:border-gray-700">
-        <label htmlFor="comment" className="sr-only">
-          Your comment
-        </label>
-        <textarea
-          id="comment"
-          rows={6}
-          className="px-0 w-full text-sm text-gray-900 border-0 focus:ring-0 focus:outline-none dark:text-white dark:placeholder-gray-400 dark:bg-gray-800"
-          placeholder="Write a comment..."
-          {...register("content")}
-        ></textarea>
+    <form className="grid h-fit gap-3 rounded-lg bg-muted/50 p-4" onSubmit={handleSubmit(onSubmit)}>
+      <div className="text-sm font-semibold">Scrie un comentariu despre {symbol}</div>
+      <div className="grid gap-1.5">
+        <Label htmlFor="title" className="sr-only">Titlu</Label>
+        <Input id="title" className="bg-background" placeholder="Titlu" aria-invalid={!!errors.title} {...register("title")} />
+        {errors.title && <p className="text-xs font-medium text-destructive">{errors.title.message}</p>}
       </div>
-      <button
-        type="submit"
-        className="inline-flex items-center py-2.5 px-4 text-xs font-medium text-center text-white bg-lightGreen rounded-lg focus:ring-4 focus:ring-primary-200 dark:focus:ring-primary-900 hover:bg-primary-800"
-      >
-        Post comment
-      </button>
+      <div className="grid gap-1.5">
+        <Label htmlFor="comment" className="sr-only">Comentariul tău</Label>
+        <Textarea
+          id="comment"
+          rows={5}
+          className="min-h-28 resize-none bg-background"
+          placeholder="Scrie un comentariu..."
+          aria-invalid={!!errors.content}
+          {...register("content")}
+        />
+        {errors.content && <p className="text-xs font-medium text-destructive">{errors.content.message}</p>}
+      </div>
+      <Button type="submit" className="w-full">
+        <Send /> Publică comentariul
+      </Button>
     </form>
   )
 }

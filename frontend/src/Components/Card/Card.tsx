@@ -1,50 +1,39 @@
-
 import React, { JSX, SyntheticEvent } from 'react'
-import './Card.css'
-import { CompanySearch } from '../../company';
-import AddPortfolio from '../Portfolio/AddPortfolio/AddPortfolio';
 import { Link } from 'react-router-dom';
-import DeletePortfolio from '../Portfolio/DeletePortfolio/DeletePortfolio';
+import { ChevronRight } from 'lucide-react';
+import { CompanySearch } from '../../company';
+import { Avatar, AvatarFallback } from '@/Components/ui/avatar';
+import { Badge } from '@/Components/ui/badge';
 
 interface Props {
-    id: string;
-    searchResult: CompanySearch;
-    onPortfolioCreate: (e: SyntheticEvent) => void;
-   
+  id: string;
+  searchResult: CompanySearch;
+  onPortfolioCreate: (e: SyntheticEvent) => void;
 }
 
-const Card: React.FC<Props> = ({
-    id,
-    searchResult,
-    onPortfolioCreate
-}: Props): JSX.Element => {
-    return (
-        <div
-            className="flex flex-col items-center justify-between w-full p-6 bg-slate-100 rounded-lg md:flex-row"
-            key={id}
-            id={id}
-        >
-            <Link
-                to={`/company/${searchResult.symbol}/company-profile`}
-                className="font-bold text-center text-veryDarkViolet md:text-left"
-            >
-                {searchResult.name} ({searchResult.symbol})
-
-                <p className="text-veryDarkBlue">{searchResult.currency}</p>
-
-                <p className="font-bold text-veryDarkBlue">
-                    {searchResult.exchange} - {searchResult.exchangeFullName}
-                </p>
-            </Link>
-
-            <div className="flex items-center gap-3 mt-4 md:mt-0">
-               
-
-                
-               
-            </div>
+// Un rând din rezultatele căutării (lista e în CardList, într-un Card shadcn)
+const Card: React.FC<Props> = ({ id, searchResult }: Props): JSX.Element => {
+  return (
+    <Link
+      id={id}
+      to={`/company/${searchResult.symbol}/company-profile`}
+      className="group flex items-center gap-4 px-4 py-3 transition-colors hover:bg-muted/60"
+    >
+      <Avatar size="lg" className="rounded-lg after:rounded-lg">
+        <AvatarFallback className="rounded-lg bg-primary/15 text-[11px] font-bold text-foreground">
+          {searchResult.symbol.slice(0, 4)}
+        </AvatarFallback>
+      </Avatar>
+      <div className="min-w-0 flex-1">
+        <div className="truncate font-medium">{searchResult.name}</div>
+        <div className="truncate text-sm text-muted-foreground">
+          {searchResult.symbol} · {searchResult.exchangeFullName || searchResult.exchange}
         </div>
-    );
+      </div>
+      <Badge variant="outline" className="hidden sm:inline-flex">{searchResult.currency}</Badge>
+      <ChevronRight className="size-4 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-foreground" />
+    </Link>
+  );
 }
 
 export default Card;

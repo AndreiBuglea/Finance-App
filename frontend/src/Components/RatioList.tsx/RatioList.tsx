@@ -1,37 +1,44 @@
 import React from "react";
-import { v4 as uuidv4 } from "uuid";
-import { TestDataCompany } from "../Table/testData";
+import { Info } from "lucide-react";
+import { Card, CardHeader, CardTitle } from "@/Components/ui/card";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/Components/ui/tooltip";
 
 type Props = {
   configs: any;
   data: any;
+  title?: string;
 };
 
-const RatioList = ({ configs, data }: Props) => {
-  const renderedRows = configs.map((company: any) => {
-    return (
-      <li key={uuidv4()} className="py-6 sm:py-6">
-        <div className="flex items-center space-x-4">
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium text-gray-900 truncate">
-              {company.label}
-            </p>
-            <p className="text-sm text-gray-500 truncate">
-              {company.subTitle && company.subTitle}
-            </p>
-          </div>
-          <div className="inline-flex items-center text-base font-semibold text-gray-900">
-            {company.render(data)}
-          </div>
-        </div>
-      </li>
-    );
-  });
-
+// Listă „etichetă … valoare” (indicatori, bilanț). Explicația apare la hover pe „i” (shadcn/ui Tooltip).
+const RatioList = ({ configs, data, title }: Props) => {
   return (
-    <div className="bg-white shadow rounded-lg ml-4 mt-4 mb-4 p-4 sm:p-6 w-full">
-      <ul className="divide-y divide-gray-200">{renderedRows}</ul>
-    </div>
+    <Card className="w-full gap-0 py-0">
+      {title && (
+        <CardHeader className="border-b py-4">
+          <CardTitle className="text-lg font-semibold">{title}</CardTitle>
+        </CardHeader>
+      )}
+      <ul className="divide-y">
+        {configs.map((row: any, i: number) => (
+          <li key={i} className="flex items-center gap-4 px-4 py-3 transition-colors hover:bg-muted/50">
+            <div className="flex min-w-0 flex-1 items-center gap-1.5 text-sm font-medium">
+              {row.label}
+              {row.subTitle && (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button type="button" aria-label="Explicație" className="text-muted-foreground hover:text-foreground">
+                      <Info className="size-3.5" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent className="max-w-xs">{row.subTitle}</TooltipContent>
+                </Tooltip>
+              )}
+            </div>
+            <div className="shrink-0 text-right font-semibold tabular-nums">{row.render(data)}</div>
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 };
 

@@ -1,14 +1,16 @@
 import axios from "axios";
-import { PortfolioGet, PortfolioPost } from "../Models/Portfolio";
+import { PortfolioGet, PortfolioPost, Purchase } from "../Models/Portfolio";
 import { handleError } from "../Helpers/ErrorHandler";
 
 const api = "http://localhost:5206/api/portfolio";
 
-export const portfolioAddAPI = async (symbol: string, shares: number=0) => {
+// price = prețul pe acțiune la cumpărare; dacă e trimis, cumpărarea se salvează în istoric
+export const portfolioAddAPI = async (symbol: string, shares: number = 0, price?: number) => {
     try {
         const data = await axios.post<PortfolioPost>(api + "/", {
             symbol: symbol,
-            shares: shares
+            shares: shares,
+            price: price,
         });
         return data;
     } catch (error) {
@@ -41,6 +43,24 @@ export const portfolioGetAPI = async () => {
     try {
         const data = await axios.get<PortfolioGet[]>(api);
         return data;
+    } catch (error) {
+        handleError(error);
+    }
+};
+
+// Istoricul cumpărărilor (toate acțiunile utilizatorului)
+export const portfolioPurchasesGetAPI = async () => {
+    try {
+        return await axios.get<Purchase[]>(api + "/purchases");
+    } catch (error) {
+        handleError(error);
+    }
+};
+
+// Prețul completat manual pentru acțiuni cumpărate înainte să existe istoricul
+export const portfolioManualPurchaseAPI = async (symbol: string, shares: number, pricePerShare: number) => {
+    try {
+        return await axios.post<Purchase>(api + "/purchases", { symbol, shares, pricePerShare });
     } catch (error) {
         handleError(error);
     }

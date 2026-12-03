@@ -5,55 +5,56 @@ import { getIncomeStatement } from '../../api';
 import Table from '../Table/Table';
 import Spinner from '../Spinner/Spinner';
 import { formatLargeMonetaryNumber } from '../../Helpers/NumberFormatting';
+import { translatePeriod } from '../../Helpers/Translations';
 
 type Props = {}
 
 const configs = [
   {
-    label: "Date",
+    label: "Data",
     render: (company: CompanyIncomeStatement) => company.date,
   },
   {
-    label: "Period",
-    render: (company: CompanyIncomeStatement) => company.period,
+    label: "Perioada",
+    render: (company: CompanyIncomeStatement) => translatePeriod(company.period),
   },
   {
-    label: "Revenue",
+    label: "Venituri",
     render: (company: CompanyIncomeStatement) =>
       formatLargeMonetaryNumber(company.revenue),
   },
   {
-    label: "Cost Of Revenue",
+    label: "Costul veniturilor",
     render: (company: CompanyIncomeStatement) =>
       formatLargeMonetaryNumber(company.costOfRevenue),
   },
   {
-    label: "Gross Profit",
+    label: "Profit brut",
     render: (company: CompanyIncomeStatement) =>
       formatLargeMonetaryNumber(company.grossProfit),
   },
   {
-    label: "Operating Expenses",
+    label: "Cheltuieli operaționale",
     render: (company: CompanyIncomeStatement) =>
       formatLargeMonetaryNumber(company.operatingExpenses),
   },
   {
-    label: "Operating Income",
+    label: "Profit operațional",
     render: (company: CompanyIncomeStatement) =>
       formatLargeMonetaryNumber(company.operatingIncome),
   },
   {
-    label: "Income Before Taxes",
+    label: "Profit înainte de impozitare",
     render: (company: CompanyIncomeStatement) =>
       formatLargeMonetaryNumber(company.incomeBeforeTax),
   },
   {
-    label: "Income Tax Expense",
+    label: "Impozit pe profit",
     render: (company: CompanyIncomeStatement) =>
       formatLargeMonetaryNumber(company.incomeTaxExpense),
   },
   {
-    label: "Net Income",
+    label: "Profit net",
     render: (company: CompanyIncomeStatement) =>
       formatLargeMonetaryNumber(company.netIncome),
   },
@@ -73,7 +74,7 @@ const IncomeStatement = (props: Props) => {
         incomeStatementFetch()
   }, [])
   return <>
-  {incomeStatement ? (<><Table config={configs} data={incomeStatement}></Table></>) : (<Spinner/>)}
+  {incomeStatement ? (<Table title="Contul de profit și pierdere (anual)" config={configs} data={incomeStatement} />) : (<Spinner/>)}
 
   </>
 }

@@ -35,14 +35,14 @@ namespace api.Controllers
 
             if (user == null)
             {
-                return Unauthorized("Invalid Username!");
+                return Unauthorized("Nume de utilizator invalid!");
             }
 
             var result = await _signInManager.CheckPasswordSignInAsync(user, loginDto.Password, false);
 
             if (!result.Succeeded)
             {
-                return Unauthorized("Invalid username and/or incorect password");
+                return Unauthorized("Nume de utilizator sau parolă incorectă");
             }
 
             return Ok(

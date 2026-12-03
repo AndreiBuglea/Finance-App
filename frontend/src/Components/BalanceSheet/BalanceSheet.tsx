@@ -11,67 +11,67 @@ type Props = {}
 
 const config = [
   {
-    label: <div className="font-bold">Total Assets</div>,
+    label: <span className="font-bold">Total active</span>,
     render: (company: CompanyBalanceSheet) =>
       formatLargeMonetaryNumber(company.totalAssets),
   },
   {
-    label: "Current Assets",
+    label: "Active curente",
     render: (company: CompanyBalanceSheet) =>
       formatLargeMonetaryNumber(company.totalCurrentAssets),
   },
   {
-    label: "Total Cash",
+    label: "Numerar total",
     render: (company: CompanyBalanceSheet) =>
       formatLargeMonetaryNumber(company.cashAndCashEquivalents),
   },
   {
-    label: "Property & Equipment",
+    label: "Imobilizări corporale",
     render: (company: CompanyBalanceSheet) =>
       formatLargeMonetaryNumber(company.propertyPlantEquipmentNet),
   },
   {
-    label: "Intangible Assets",
+    label: "Active necorporale",
     render: (company: CompanyBalanceSheet) =>
       formatLargeMonetaryNumber(company.intangibleAssets),
   },
   {
-    label: "Long Term Debt",
+    label: "Datorii pe termen lung",
     render: (company: CompanyBalanceSheet) =>
       formatLargeMonetaryNumber(company.longTermDebt),
   },
   {
-    label: "Total Debt",
+    label: "Datorii totale",
     render: (company: CompanyBalanceSheet) =>
       formatLargeMonetaryNumber(company.otherCurrentLiabilities),
   },
   {
-    label: <div className="font-bold">Total Liabilities</div>,
+    label: <span className="font-bold">Total pasive</span>,
     render: (company: CompanyBalanceSheet) =>
       formatLargeMonetaryNumber(company.totalLiabilities),
   },
   {
-    label: "Current Liabilities",
+    label: "Datorii curente",
     render: (company: CompanyBalanceSheet) =>
       formatLargeMonetaryNumber(company.totalCurrentLiabilities),
   },
   {
-    label: "Long-Term Debt",
+    label: "Datorii pe termen lung",
     render: (company: CompanyBalanceSheet) =>
       formatLargeMonetaryNumber(company.longTermDebt),
   },
   {
-    label: "Long-Term Income Taxes",
+    label: "Impozite amânate pe termen lung",
     render: (company: CompanyBalanceSheet) =>
       formatLargeMonetaryNumber(company.otherLiabilities),
   },
   {
-    label: "Stakeholder's Equity",
+    label: "Capitaluri proprii",
     render: (company: CompanyBalanceSheet) =>
       formatLargeMonetaryNumber(company.totalStockholdersEquity),
   },
   {
-    label: "Retained Earnings",
+    label: "Profit reportat",
     render: (company: CompanyBalanceSheet) =>
       formatLargeMonetaryNumber(company.retainedEarnings),
   },
@@ -93,7 +93,7 @@ const BalanceSheet = (props: Props) => {
 
   return <>    
   {balanceSheet ? 
-  (<><RatioList configs={config} data={balanceSheet}/></>)
+  (<RatioList title={`Bilanț · ${balanceSheet.date}`} configs={config} data={balanceSheet}/>)
   :
   <Spinner/>
   }

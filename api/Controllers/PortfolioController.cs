@@ -21,16 +21,85 @@ namespace api.Controllers
         private readonly IStockRepository _stockRepo;
         private readonly IPortfolioRepository _portfolioRepo;
         private readonly IFMPService _fmpService;
-        
+        private readonly IPurchaseRepository _purchaseRepo;
+
         public PortfolioController(UserManager<AppUser> userManager,
         IStockRepository stockRepo, IPortfolioRepository portfolioRepo,
-        IFMPService fmpService)
+        IFMPService fmpService, IPurchaseRepository purchaseRepo)
         {
             _userManager = userManager;
             _stockRepo = stockRepo;
             _portfolioRepo = portfolioRepo;
             _fmpService = fmpService;
-          
+            _purchaseRepo = purchaseRepo;
+        }
+
+        // Salvează cumpărarea în istoric (doar dacă știm prețul și s-au cumpărat acțiuni)
+        private async Task RecordPurchaseAsync(AppUser appUser, int stockId, decimal shares, decimal? price)
+        {
+            if (shares <= 0 || price == null || price <= 0) return;
+            await _purchaseRepo.AddAsync(new PortfolioPurchase
+            {
+                AppUserId = appUser.Id,
+                StockId = stockId,
+                Shares = shares,
+                PricePerShare = price.Value,
+                PurchasedAt = DateTime.UtcNow
+            });
+        }
+
+        // Istoricul cumpărărilor utilizatorului (data, nr. acțiuni, prețul fiecărei cumpărări)
+        [HttpGet("purchases")]
+        [Authorize]
+        public async Task<IActionResult> GetPurchases()
+        {
+            var appUser = await _userManager.FindByNameAsync(User.GetUsername());
+            var purchases = await _purchaseRepo.GetForUserAsync(appUser.Id);
+            return Ok(purchases.Select(p => new PurchaseDto
+            {
+                Id = p.Id,
+                Symbol = p.Stock.Symbom,
+                Shares = p.Shares,
+                PricePerShare = p.PricePerShare,
+                PurchasedAt = p.PurchasedAt
+            }));
+        }
+
+        // Prețul completat manual pentru acțiuni cumpărate înainte să existe istoricul
+        [HttpPost("purchases")]
+        [Authorize]
+        public async Task<IActionResult> AddManualPurchase(ManualPurchaseDto dto)
+        {
+            if (!ModelState.IsValid) return BadRequest(ModelState);
+
+            var appUser = await _userManager.FindByNameAsync(User.GetUsername());
+            var stock = await _stockRepo.GetBySymbolAsync(dto.Symbol);
+            var holding = (await _portfolioRepo.GetUserPortfolio(appUser))
+                .FirstOrDefault(x => x.Symbom.ToLower() == dto.Symbol.ToLower());
+            if (stock == null || holding == null) return BadRequest("Acțiunea nu este în portofoliul tău");
+
+            var recorded = (await _purchaseRepo.GetForUserAsync(appUser.Id))
+                .Where(p => p.StockId == stock.ID)
+                .Sum(p => p.Shares);
+            if (recorded + dto.Shares > holding.Shares + 0.0001m)
+                return BadRequest("Nu poți adăuga mai multe acțiuni decât deții");
+
+            var purchase = await _purchaseRepo.AddAsync(new PortfolioPurchase
+            {
+                AppUserId = appUser.Id,
+                StockId = stock.ID,
+                Shares = dto.Shares,
+                PricePerShare = dto.PricePerShare,
+                PurchasedAt = null
+            });
+            return Ok(new PurchaseDto
+            {
+                Id = purchase.Id,
+                Symbol = stock.Symbom,
+                Shares = purchase.Shares,
+                PricePerShare = purchase.PricePerShare,
+                PurchasedAt = null
+            });
         }
 
 
@@ -58,7 +127,7 @@ namespace api.Controllers
         stock = await _fmpService.FindStockBySymbolAsync(portfolioPostDto.symbol);
         if (stock == null)
         {
-            return BadRequest("Stock does not exists");
+            return BadRequest("Acțiunea nu există");
         }
         else
         {
@@ -74,6 +143,7 @@ namespace api.Controllers
     {
         var updatedShares = existingStock.Shares + portfolioPostDto.shares;
         await _portfolioRepo.UpdateSharesAsync(appUser, portfolioPostDto.symbol, updatedShares);
+        await RecordPurchaseAsync(appUser, stock.ID, portfolioPostDto.shares, portfolioPostDto.price);
         return Ok(new { shares = updatedShares });
     }
 
@@ -86,6 +156,7 @@ namespace api.Controllers
     };
 
     await _portfolioRepo.CreateAsync(portfolioModel);
+    await RecordPurchaseAsync(appUser, stock.ID, portfolioPostDto.shares, portfolioPostDto.price);
     return Created();
 }
 
@@ -97,7 +168,7 @@ public async Task<IActionResult> UpdatePortfolioShares(PortfolioPostDto portfoli
     var appUser = await _userManager.FindByNameAsync(userName);
 
     var updated = await _portfolioRepo.UpdateSharesAsync(appUser, portfolioPostDto.symbol, portfolioPostDto.shares);
-    if (updated == null) return BadRequest("Stock not in your portfolio");
+    if (updated == null) return BadRequest("Acțiunea nu este în portofoliul tău");
 
     return Ok(new { shares = updated.Shares });
 }
@@ -120,11 +191,13 @@ public async Task<IActionResult> UpdatePortfolioShares(PortfolioPostDto portfoli
             if (filteredStock.Count() == 1)
             {
                 await _portfolioRepo.DeleteAsync(appUser, symbol);
+                // la vânzarea completă dispare și istoricul cumpărărilor acelei acțiuni
+                await _purchaseRepo.DeleteForStockAsync(appUser.Id, filteredStock[0].ID);
 
             }
             else
             {
-                return BadRequest("Stock not in your portfolio");
+                return BadRequest("Acțiunea nu este în portofoliul tău");
             }
             return Ok();
 

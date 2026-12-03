@@ -1,36 +1,34 @@
-import React, { ChangeEvent, JSX, useState, SyntheticEvent } from 'react'
+import React, { ChangeEvent, JSX, SyntheticEvent } from 'react'
+import { Search as SearchIcon } from 'lucide-react'
+import { Input } from '@/Components/ui/input'
+import { Button } from '@/Components/ui/button'
 
 interface Props {
-  onSearchSubmit: (e:SyntheticEvent) => void;
+  onSearchSubmit: (e: SyntheticEvent) => void;
   search: string | undefined;
-  handleSearchChange: (e:ChangeEvent<HTMLInputElement>) => void;
+  handleSearchChange: (e: ChangeEvent<HTMLInputElement>) => void;
 };
 
-const Search: React.FC<Props> = ({onSearchSubmit,search,handleSearchChange}: Props): JSX.Element => {
-
-    
+// Bara de căutare din Panoul principal (shadcn/ui: Input + Button)
+const Search: React.FC<Props> = ({ onSearchSubmit, search, handleSearchChange }: Props): JSX.Element => {
   return (
-   <>
-
-   <section className="relative bg-gray-100">
-      <div className="max-w-4xl mx-auto p-6 space-y-6">
-        <form
-          className="form relative flex flex-col w-full p-10 space-y-4 bg-darkBlue rounded-lg md:flex-row md:space-y-0 md:space-x-3"
-          onSubmit={onSearchSubmit}
-        >
-          <input
-            className="flex-1 p-3 border-2 rounded-lg placeholder-black focus:outline-none"
-            id="search-input"
-            placeholder="Search companies"
-            value={search}
-            onChange={handleSearchChange}
-          ></input>
-        </form>
+    <form onSubmit={onSearchSubmit} className="flex gap-2" role="search">
+      <div className="relative flex-1">
+        <SearchIcon className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          id="search-input"
+          className="h-11 bg-card pl-10 text-base shadow-sm"
+          placeholder="Caută după simbol (ex. AAPL, TSLA, MSFT)"
+          value={search}
+          onChange={handleSearchChange}
+          autoComplete="off"
+        />
       </div>
-    </section>
-   </>
+      <Button type="submit" size="lg" className="h-11 px-5">
+        Caută
+      </Button>
+    </form>
   )
-
 }
 
 export default Search

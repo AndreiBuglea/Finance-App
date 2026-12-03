@@ -20,6 +20,7 @@ namespace api.Data
         public DbSet<Stock> Stock { get; set; }
         public DbSet<Comment> Comments { get; set; }
         public DbSet<Portfolio> Portfolios { get; set; }
+        public DbSet<PortfolioPurchase> PortfolioPurchases { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
 {
@@ -41,6 +42,22 @@ namespace api.Data
         .HasOne(u => u.Stock)
         .WithMany(u => u.Portfolios)
         .HasForeignKey(p => p.StockId);
+
+    // Istoricul cumpărărilor: la ștergerea utilizatorului / acțiunii se șterge și istoricul
+    builder.Entity<PortfolioPurchase>()
+        .HasOne(p => p.AppUser)
+        .WithMany()
+        .HasForeignKey(p => p.AppUserId)
+        .OnDelete(DeleteBehavior.Cascade);
+
+    builder.Entity<PortfolioPurchase>()
+        .HasOne(p => p.Stock)
+        .WithMany()
+        .HasForeignKey(p => p.StockId)
+        .OnDelete(DeleteBehavior.Cascade);
+
+    builder.Entity<PortfolioPurchase>()
+        .HasIndex(p => new { p.AppUserId, p.StockId });
 
     List<IdentityRole> roles = new List<IdentityRole>
     {

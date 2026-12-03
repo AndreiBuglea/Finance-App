@@ -1,63 +1,38 @@
 import React from 'react'
-import { Link } from 'react-router-dom'
-import {FaHome} from "react-icons/fa";
+import { useLocation, useNavigate } from 'react-router-dom'
+import { Activity, BarChart3, Layers, Repeat } from 'lucide-react'
+import { Tabs, TabsList, TabsTrigger } from '@/Components/ui/tabs'
 
 type Props = {}
 
+const TABS = [
+  { to: 'company-profile', label: 'Profilul companiei', icon: Activity },
+  { to: 'income-statement', label: 'Contul de profit și pierdere', icon: BarChart3 },
+  { to: 'balance-sheet', label: 'Bilanț', icon: Layers },
+  { to: 'cashflow-statement', label: 'Fluxuri de numerar', icon: Repeat },
+]
+
+// Navigarea între secțiunile unei companii (shadcn/ui Tabs).
+// Tab-ul activ vine din adresa paginii; la click schimbăm adresa (conținutul îl afișează <Outlet/>).
 const SideBar = (props: Props) => {
+  const location = useLocation()
+  const navigate = useNavigate()
+  const active = TABS.find((t) => location.pathname.endsWith(t.to))?.to ?? 'company-profile'
+
   return (
-    <nav className="block py-4 px-6 top-0 bottom-0 w-64 bg-white shadow-xl left-0 absolute flex-row flex-nowrap md:z-10 z-9999 transition-all duration-300 ease-in-out transform md:translate-x-0 -translate-x-full">
-
-            <button className="md:hidden flex items-center justify-center cursor-pointer text-blueGray-700 w-6 h-10 border-l-0 border-r border-t border-b border-solid border-blueGray-100 text-xl leading-none bg-white rounded-r border border-solid border-transparent absolute top-1/2 -right-24-px focus:outline-none z-9998">
-
-              <i className="fas fa-ellipsis-v"></i>
-
-            </button>
-
-            <div className="flex-col min-h-full px-0 flex flex-wrap items-center justify-between w-full mx-auto overflow-y-auto overflow-x-hidden">
-
-              <div className="flex bg-white flex-col items-stretch opacity-100 relative mt-4 overflow-y-auto overflow-x-hidden h-auto z-40 items-center flex-1 rounded w-full">
-
-                <div className="md:flex-col md:min-w-full flex flex-col list-none">
-
-            <Link
-              to="company-profile"
-              className="flex md:min-w-full text-blueGray-500 text-xs uppercase font-bold block pt-1 pb-4 no-underline"
-            >
-              {//<FaHome />
-              }
-              <h6 className='ml-3'>Company Profile</h6>
-            </Link>
-
-            <Link
-              to="income-statement"
-              className="flex md:min-w-full text-blueGray-500 text-xs uppercase font-bold block pt-1 pb-4 no-underline"
-            >
-             {// <FaHome />
-}
-              <h6 className='ml-3'>Income Statement</h6>
-            </Link>
-            <Link
-              to="balance-sheet"
-              className="flex md:min-w-full text-blueGray-500 text-xs uppercase font-bold block pt-1 pb-4 no-underline"
-            >
-              <h6 className='ml-3'>Balance Sheet</h6>
-            </Link>
-
-            <Link
-              to="cashflow-statement"
-              className="flex md:min-w-full text-blueGray-500 text-xs uppercase font-bold block pt-1 pb-4 no-underline"
-            >
-              <h6 className='ml-3'>Cashflow Statement</h6>
-            </Link>
-
-                </div>
-
-              </div>
-
-            </div>
-
-          </nav>
+    <Tabs value={active} onValueChange={(value) => navigate(value)}>
+      {/* pb-2 + overflow-y-hidden: linia tab-ului activ stă sub listă și altfel ar apărea o bară de scroll */}
+      <div className="-mx-4 overflow-x-auto overflow-y-hidden px-4 pb-2 md:mx-0 md:px-0">
+        <TabsList variant="line" className="h-10 gap-2">
+          {TABS.map(({ to, label, icon: Icon }) => (
+            <TabsTrigger key={to} value={to} className="px-3">
+              <Icon />
+              {label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </div>
+    </Tabs>
   )
 }
 
