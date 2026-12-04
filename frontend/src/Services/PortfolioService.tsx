@@ -48,7 +48,16 @@ export const portfolioGetAPI = async () => {
     }
 };
 
-// Istoricul cumpărărilor (toate acțiunile utilizatorului)
+// VÂNZARE: scade acțiunile și salvează vânzarea în istoric (dacă vinzi tot, istoricul rămâne)
+export const portfolioSellAPI = async (symbol: string, shares: number, price: number) => {
+    try {
+        return await axios.post<{ shares: number }>(api + "/sell", { symbol, shares, price });
+    } catch (error) {
+        handleError(error);
+    }
+};
+
+// Istoricul tranzacțiilor: cumpărări + vânzări (toate acțiunile utilizatorului)
 export const portfolioPurchasesGetAPI = async () => {
     try {
         return await axios.get<Purchase[]>(api + "/purchases");

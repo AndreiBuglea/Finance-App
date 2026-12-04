@@ -6,6 +6,7 @@ using System.Text;
 using System.Threading.Tasks;
 using api.Dtos.Ai;
 using api.Extensions;
+using api.Helpers;
 using api.Interfaces;
 using api.Models;
 using api.Service;
@@ -98,9 +99,8 @@ namespace api.Controllers
                 market.TryGetValue(stock.Symbom.ToUpperInvariant(), out var m);
                 var own = purchases.Where(p => p.StockId == stock.ID).ToList();
 
-                // prețul mediu de cumpărare = Σ(acțiuni × preț) / Σ acțiuni
-                var boughtShares = own.Sum(p => p.Shares);
-                decimal? avg = boughtShares > 0 ? own.Sum(p => p.Shares * p.PricePerShare) / boughtShares : null;
+                // prețul mediu de cumpărare (cost mediu; vânzările scot acțiuni la prețul mediu)
+                var avg = TradeMath.AverageCost(own).avgPrice;
 
                 var price = m?.Price;
                 var h = new HoldingSnapshotDto
@@ -114,7 +114,7 @@ namespace api.Controllers
                     Value = price.HasValue ? Math.Round(stock.Shares * price.Value, 2) : null,
                     Cost = avg.HasValue ? Math.Round(stock.Shares * avg.Value, 2) : null,
                     Market = m,
-                    Purchases = own.Select(p => new PurchaseLineDto
+                    Purchases = own.Where(p => p.Type != TradeTypes.Sell).Select(p => new PurchaseLineDto
                     {
                         Shares = p.Shares,
                         PricePerShare = p.PricePerShare,

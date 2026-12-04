@@ -3,8 +3,8 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace api.Models
 {
-    // O cumpărare de acțiuni: câte acțiuni, la ce preț și când.
-    // Din toate cumpărările unei acțiuni calculăm prețul mediu de achiziție.
+    // O tranzacție (cumpărare sau vânzare): câte acțiuni, la ce preț și când.
+    // Din cumpărări calculăm prețul mediu de achiziție; vânzările apar în istoric.
     // (Tabela se numește PortfolioPurchases; „Transactions” există deja în baza
     // comună, creată de proiectul de backup.)
     [Table("PortfolioPurchases")]
@@ -26,5 +26,15 @@ namespace api.Models
 
         // null = acțiuni cumpărate înainte să existe istoricul; prețul a fost completat manual
         public DateTime? PurchasedAt { get; set; }
+
+        // "BUY" = cumpărare, "SELL" = vânzare. Rândurile vechi sunt toate cumpărări.
+        [Column(TypeName = "nvarchar(4)")]
+        public string Type { get; set; } = TradeTypes.Buy;
+    }
+
+    public static class TradeTypes
+    {
+        public const string Buy = "BUY";
+        public const string Sell = "SELL";
     }
 }

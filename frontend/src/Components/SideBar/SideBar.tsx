@@ -1,6 +1,6 @@
 import React from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Activity, BarChart3, Layers, Repeat } from 'lucide-react'
+import { Activity, ArrowLeftRight, BarChart3, Layers, Repeat } from 'lucide-react'
 import { Tabs, TabsList, TabsTrigger } from '@/Components/ui/tabs'
 
 type Props = {}
@@ -10,6 +10,7 @@ const TABS = [
   { to: 'income-statement', label: 'Contul de profit și pierdere', icon: BarChart3 },
   { to: 'balance-sheet', label: 'Bilanț', icon: Layers },
   { to: 'cashflow-statement', label: 'Fluxuri de numerar', icon: Repeat },
+  { to: 'trade-history', label: 'Cumpărări / vânzări', icon: ArrowLeftRight },
 ]
 
 // Navigarea între secțiunile unei companii (shadcn/ui Tabs).

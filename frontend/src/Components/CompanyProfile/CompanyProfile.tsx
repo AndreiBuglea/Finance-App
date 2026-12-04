@@ -4,9 +4,8 @@ import { useOutletContext } from 'react-router-dom';
 import { getKeyMetrics, getCompanyProfile } from '../../api';
 import {
   portfolioAddAPI,
-  portfolioDeleteAPI,
   portfolioGetAPI,
-  portfolioUpdateAPI,
+  portfolioSellAPI,
 } from '../../Services/PortfolioService';
 import { PortfolioGet } from '../../Models/Portfolio';
 import { useAuth } from '../../Context/useAuth';
@@ -177,22 +176,24 @@ const CompanyProfile = (props: Props) => {
       return;
     }
 
-    const soldValue = stockPrice ? sharesToSell * stockPrice : 0;
-    const remainingShares = Number((ownedShares - sharesToSell).toFixed(4));
+    if (!stockPrice || stockPrice <= 0) {
+      toast.error("Prețul acțiunii nu este disponibil momentan.");
+      return;
+    }
+
+    const soldValue = sharesToSell * stockPrice;
     setSellSharesAmount("");
 
-    if (remainingShares <= 0.0001) {
-      const res = await portfolioDeleteAPI(ticker);
-      if (res) {
-        setOwnedShares(0);
-        toast.success(`Ai vândut tot ($${soldValue.toFixed(2)}) și ${ticker} a fost eliminată din portofoliu!`);
-      }
-    } else {
-      const res = await portfolioUpdateAPI(ticker, remainingShares);
-      if (res) {
-        setOwnedShares(remainingShares);
-        toast.success(`Ai vândut ${sharesToSell} acțiuni ($${soldValue.toFixed(2)}). Mai deții ${remainingShares} acțiuni.`);
-      }
+    // backend-ul scade acțiunile și salvează vânzarea (cu prețul ei) în istoric
+    const res = await portfolioSellAPI(ticker, Math.min(sharesToSell, ownedShares), stockPrice);
+    if (res) {
+      const remainingShares = Number(res.data.shares);
+      setOwnedShares(remainingShares);
+      toast.success(
+        remainingShares <= 0
+          ? `Ai vândut tot ($${soldValue.toFixed(2)}) și ${ticker} a fost eliminată din portofoliu!`
+          : `Ai vândut ${sharesToSell} acțiuni ($${soldValue.toFixed(2)}). Mai deții ${remainingShares} acțiuni.`
+      );
     }
   };
 

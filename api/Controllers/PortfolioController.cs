@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using api.Dtos.Stock;
 using api.Extensions;
+using api.Helpers;
 using api.Interfaces;
 using api.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -61,8 +62,47 @@ namespace api.Controllers
                 Symbol = p.Stock.Symbom,
                 Shares = p.Shares,
                 PricePerShare = p.PricePerShare,
-                PurchasedAt = p.PurchasedAt
+                PurchasedAt = p.PurchasedAt,
+                Type = p.Type
             }));
+        }
+
+        // VÂNZARE: scade acțiunile din portofoliu și salvează vânzarea în istoric.
+        // Dacă vinzi tot, acțiunea dispare din portofoliu, dar istoricul rămâne.
+        [HttpPost("sell")]
+        [Authorize]
+        public async Task<IActionResult> Sell(SellDto dto)
+        {
+            if (!ModelState.IsValid) return BadRequest(ModelState);
+
+            var appUser = await _userManager.FindByNameAsync(User.GetUsername());
+            var holding = (await _portfolioRepo.GetUserPortfolio(appUser))
+                .FirstOrDefault(x => x.Symbom.ToLower() == dto.Symbol.ToLower());
+            if (holding == null) return BadRequest("Acțiunea nu este în portofoliul tău");
+            if (dto.Shares > holding.Shares + 0.0001m)
+                return BadRequest("Nu poți vinde mai multe acțiuni decât deții");
+
+            var sold = Math.Min(dto.Shares, holding.Shares);
+            var remaining = Math.Round(holding.Shares - sold, 4);
+
+            await _purchaseRepo.AddAsync(new PortfolioPurchase
+            {
+                AppUserId = appUser.Id,
+                StockId = holding.ID,
+                Shares = sold,
+                PricePerShare = dto.Price,
+                PurchasedAt = DateTime.UtcNow,
+                Type = TradeTypes.Sell
+            });
+
+            if (remaining <= 0.0001m)
+            {
+                await _portfolioRepo.DeleteAsync(appUser, holding.Symbom);
+                return Ok(new { shares = 0m });
+            }
+
+            await _portfolioRepo.UpdateSharesAsync(appUser, holding.Symbom, remaining);
+            return Ok(new { shares = remaining });
         }
 
         // Prețul completat manual pentru acțiuni cumpărate înainte să existe istoricul
@@ -78,9 +118,9 @@ namespace api.Controllers
                 .FirstOrDefault(x => x.Symbom.ToLower() == dto.Symbol.ToLower());
             if (stock == null || holding == null) return BadRequest("Acțiunea nu este în portofoliul tău");
 
-            var recorded = (await _purchaseRepo.GetForUserAsync(appUser.Id))
-                .Where(p => p.StockId == stock.ID)
-                .Sum(p => p.Shares);
+            // câte acțiuni acoperă deja istoricul (cumpărări minus vânzări)
+            var recorded = TradeMath.AverageCost((await _purchaseRepo.GetForUserAsync(appUser.Id))
+                .Where(p => p.StockId == stock.ID)).netShares;
             if (recorded + dto.Shares > holding.Shares + 0.0001m)
                 return BadRequest("Nu poți adăuga mai multe acțiuni decât deții");
 
@@ -98,7 +138,8 @@ namespace api.Controllers
                 Symbol = stock.Symbom,
                 Shares = purchase.Shares,
                 PricePerShare = purchase.PricePerShare,
-                PurchasedAt = null
+                PurchasedAt = null,
+                Type = purchase.Type
             });
         }
 
@@ -191,7 +232,7 @@ public async Task<IActionResult> UpdatePortfolioShares(PortfolioPostDto portfoli
             if (filteredStock.Count() == 1)
             {
                 await _portfolioRepo.DeleteAsync(appUser, symbol);
-                // la vânzarea completă dispare și istoricul cumpărărilor acelei acțiuni
+                // ștergerea din portofoliu (butonul coș) șterge și istoricul tranzacțiilor acelei acțiuni
                 await _purchaseRepo.DeleteForStockAsync(appUser.Id, filteredStock[0].ID);
 
             }

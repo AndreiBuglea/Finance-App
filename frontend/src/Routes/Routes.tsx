@@ -11,6 +11,7 @@ import CashFlowStatement from "../Components/CashFlowStatement/CashFlowStatement
 import LoginPage from "../Pages/LoginPage/LoginPage";
 import RegisterPage from "../Pages/RegisterPage/RegisterPage";
 import ProtectedRoute from "./ProtectedRoute";
+import TradeHistory from "../Components/TradeHistory/TradeHistory";
 
 export const router = createBrowserRouter([
     {
@@ -31,6 +32,7 @@ export const router = createBrowserRouter([
                 {path: "income-statement", element: <IncomeStatement />},
                 {path: "balance-sheet", element: <BalanceSheet />},
                 {path: "cashflow-statement", element: <CashFlowStatement />},
+                {path: "trade-history", element: <TradeHistory />},
              ]
             },
         ],

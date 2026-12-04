@@ -1,8 +1,8 @@
 import React, { SyntheticEvent, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowUpRight, ChevronDown, TrendingDown, TrendingUp } from "lucide-react";
+import { ArrowUpRight, ChevronRight, TrendingDown, TrendingUp } from "lucide-react";
 import { toast } from "sonner";
-import { PortfolioGet, Purchase } from "../../../Models/Portfolio";
+import { PortfolioGet, Purchase, averageCost } from "../../../Models/Portfolio";
 import DeletePortfolio from "../DeletePortfolio/DeletePortfolio";
 import { portfolioManualPurchaseAPI } from "../../../Services/PortfolioService";
 import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/Components/ui/card";
@@ -10,7 +10,6 @@ import { Avatar, AvatarFallback } from "@/Components/ui/avatar";
 import { Badge } from "@/Components/ui/badge";
 import { Button } from "@/Components/ui/button";
 import { Input } from "@/Components/ui/input";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/Components/ui/collapsible";
 
 interface Props {
   portfolioValue: PortfolioGet;
@@ -23,8 +22,6 @@ interface Props {
 const money = (v: number) =>
   "$" + v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const qty = (v: number) => v.toLocaleString("en-US", { maximumFractionDigits: 4 });
-const fmtDate = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleDateString("ro-RO", { day: "numeric", month: "short", year: "numeric" }) : "dată necunoscută";
 
 // O valoare mică: etichetă + număr
 const Stat = ({ label, children, className = "" }: { label: string; children: React.ReactNode; className?: string }) => (
@@ -41,11 +38,10 @@ const CardPortfolio = ({ portfolioValue, onPortfolioDelete, purchases, currentPr
 
   const shares = Number(portfolioValue.shares) || 0;
 
-  // Preț mediu de cumpărare = Σ(acțiuni × preț) / Σ acțiuni (din istoric)
-  const boughtShares = purchases.reduce((s, p) => s + p.shares, 0);
-  const avgPrice = boughtShares > 0 ? purchases.reduce((s, p) => s + p.shares * p.pricePerShare, 0) / boughtShares : null;
+  // Preț mediu de cumpărare din istoric (cumpărări + vânzări, metoda costului mediu)
+  const { netShares, avgPrice } = averageCost(purchases);
   // Acțiuni fără preț înregistrat (cumpărate înainte să existe istoricul)
-  const untracked = Math.max(0, Math.round((shares - boughtShares) * 10000) / 10000);
+  const untracked = Math.max(0, Math.round((shares - netShares) * 10000) / 10000);
 
   const cost = avgPrice !== null ? avgPrice * shares : null;
   const value = currentPrice !== undefined ? currentPrice * shares : null;
@@ -129,31 +125,15 @@ const CardPortfolio = ({ portfolioValue, onPortfolioDelete, purchases, currentPr
           </form>
         )}
 
-        {/* istoricul cumpărărilor: fiecare cumpărare cu prețul ei */}
+        {/* istoricul complet (cumpărări + vânzări) are pagina lui: /company/:ticker/trade-history */}
         {purchases.length > 0 && (
-          <Collapsible>
-            <CollapsibleTrigger asChild>
-              <Button variant="ghost" size="sm" className="group w-full justify-between px-1 text-muted-foreground">
-                Cumpărări ({purchases.length})
-                <ChevronDown className="transition group-data-[state=open]:rotate-180" />
-              </Button>
-            </CollapsibleTrigger>
-            <CollapsibleContent>
-              <ul className="mt-1 divide-y rounded-lg border text-sm">
-                {[...purchases].reverse().map((p) => (
-                  <li key={p.id} className="flex items-center justify-between gap-2 px-3 py-2">
-                    <div>
-                      <div className="font-medium tabular-nums">
-                        {qty(p.shares)} acț. × {money(p.pricePerShare)}
-                      </div>
-                      <div className="text-xs text-muted-foreground">{fmtDate(p.purchasedAt)}</div>
-                    </div>
-                    <div className="font-semibold tabular-nums">{money(p.shares * p.pricePerShare)}</div>
-                  </li>
-                ))}
-              </ul>
-            </CollapsibleContent>
-          </Collapsible>
+          <Button variant="ghost" size="sm" className="group w-full justify-between px-1 text-muted-foreground" asChild>
+            <Link to={`/company/${portfolioValue.symbom}/trade-history`}>
+              Cumpărări ({purchases.filter((p) => p.type !== "SELL").length})
+              {purchases.some((p) => p.type === "SELL") && ` · Vânzări (${purchases.filter((p) => p.type === "SELL").length})`}
+              <ChevronRight className="ml-auto transition group-hover:translate-x-0.5" />
+            </Link>
+          </Button>
         )}
       </CardContent>
 

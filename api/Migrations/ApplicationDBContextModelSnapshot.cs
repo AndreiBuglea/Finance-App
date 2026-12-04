@@ -314,6 +314,10 @@ namespace api.Migrations
                     b.Property<int>("StockId")
                         .HasColumnType("int");
 
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(4)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("StockId");
