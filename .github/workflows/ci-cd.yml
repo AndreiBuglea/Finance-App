@@ -1,0 +1,130 @@
+# =====================================================================
+# CI/CD pentru StockSense (GitHub Actions)
+#
+# CI  = la fiecare push / pull request pe main, GitHub verifică automat
+#       că backend-ul (.NET) și frontend-ul (React) se compilează.
+# CD  = dacă totul e verde și e un push pe main, construiește imaginile
+#       Docker și le publică în GitHub Container Registry (ghcr.io),
+#       gata de rulat pe orice server cu `docker pull`.
+#
+# Ordinea: backend + frontend (în paralel)  ->  docker (doar dacă ambele au trecut)
+# =====================================================================
+
+name: CI/CD
+
+# 1) CÂND pornește
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch: # buton „Run workflow” în tab-ul Actions, pentru rulare manuală
+
+# Implicit, workflow-ul poate doar să citească codul (principiul „cât mai puține drepturi”)
+permissions:
+  contents: read
+
+jobs:
+  # ---------------------------------------------------------------
+  # CI 1: backend ASP.NET Core
+  # ---------------------------------------------------------------
+  backend:
+    name: Backend (.NET build)
+    runs-on: ubuntu-latest # un calculator Linux nou, oferit gratuit de GitHub
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - name: Descarcă codul
+        uses: actions/checkout@v4
+
+      - name: Instalează .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore (descarcă pachetele NuGet)
+        run: dotnet restore api.csproj
+
+      - name: Build
+        run: dotnet build api.csproj --configuration Release --no-restore
+
+  # ---------------------------------------------------------------
+  # CI 2: frontend React + TypeScript
+  # ---------------------------------------------------------------
+  frontend:
+    name: Frontend (type check + build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Descarcă codul
+        uses: actions/checkout@v4
+
+      - name: Instalează Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm # păstrează pachetele între rulări -> mai rapid
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Instalează pachetele (exact versiunile din package-lock.json)
+        run: npm ci
+
+      - name: Verificare TypeScript
+        run: npx tsc --noEmit -p .
+
+      - name: Build
+        run: npm run build
+
+  # ---------------------------------------------------------------
+  # CD: imagini Docker -> GitHub Container Registry
+  # ---------------------------------------------------------------
+  docker:
+    name: Docker (${{ matrix.service }})
+    needs: [backend, frontend] # pornește DOAR dacă ambele job-uri CI au trecut
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write # dreptul de a publica imagini în ghcr.io
+    strategy:
+      matrix:
+        service: [api, frontend] # același job rulează de 2 ori, câte o dată pentru fiecare imagine
+    steps:
+      - name: Descarcă codul
+        uses: actions/checkout@v4
+
+      - name: Verifică docker-compose.yml
+        run: docker compose config --quiet
+        env: # valori false, doar ca fișierul să poată fi citit
+          DB_PASSWORD: ci-placeholder
+          JWT_KEY: ci-placeholder
+          GEMINI_KEY: ci-placeholder
+          FMP_KEY: ci-placeholder
+
+      - name: Pregătește Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      # numele imaginilor în ghcr.io trebuie să fie cu litere mici
+      - name: Numele imaginii
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/stocksense-${{ matrix.service }}" >> "$GITHUB_ENV"
+
+      - name: Login în GitHub Container Registry
+        if: github.event_name != 'pull_request' # la pull request doar construim, nu publicăm
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }} # token creat automat de GitHub, nu trebuie setat nimic
+
+      - name: Build (și push pe main)
+        uses: docker/build-push-action@v6
+        with:
+          context: ./${{ matrix.service }}
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: |
+            ${{ env.IMAGE }}:latest
+            ${{ env.IMAGE }}:${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}

@@ -28,7 +28,7 @@ const CACHE_PREFIX = "fmp-cache:";
 type CacheEntry<T> = {
     savedAt: number;
     data: T;
-}
+
 
 // cererile aflate „în zbor”, după cheie (URL-ul fără apikey)
 const inFlight = new Map<string, Promise<unknown>>();

@@ -8,14 +8,16 @@ comenzi.txt
 async_await.txt
 implementare_AI.txt
 logica_api.txt
+CI_CD_explicat.md
 frontend/documentatie_extinsa/
 frontend/documentatie_react.txt
 frontend/documentatie_react
 
 # Fișiere generate local de alegerea ta anterioară
 ASP.NET_invatare.sln
-package-lock.json
-frontend/package-lock.json
+/package-lock.json
+# frontend/package-lock.json NU e ignorat: `npm ci` (în CI și în Dockerfile) are nevoie de el,
+# ca pe GitHub să se instaleze exact aceleași versiuni de pachete ca la tine.
 
 # ============================================================
 # Secrete (chei API, chei JWT). Folosește appsettings.example.json ca model.
